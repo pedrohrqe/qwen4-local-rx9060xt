@@ -1,0 +1,43 @@
+# Qwen4-35B-A3B (IQ4R-V4 + DFlash2 + Multilingual-Fix) no Radiance
+# Máquina: RX 9060 XT 16 GB (gfx1200), 30 GB de RAM, NVMe.
+# Os experts que não cabem na VRAM ficam na RAM (host-pool) e, os frios, no NVMe.
+# A tabela n-gram (19 GiB) é lida do NVMe para poupar RAM.
+server:
+  host: 0.0.0.0          # dentro do contêiner; o compose publica só em 127.0.0.1
+  port: 8000
+  log: info
+  keep-alive-timeout: 120
+  live: false
+
+cards: [0]
+
+memory:
+  gpu-headroom-mib: 768   # o desktop usa a mesma placa
+  host-mib: 21504         # teto de RAM fixada (pinned)
+  host-headroom-mib: 1536 # RAM deixada livre para o sistema (o start.sh ajusta)
+
+models:
+  qwen4:
+    aliases: ["qwen4-agentes"]  # mesmo modelo; o opencode usa este nome com limite de 128K
+    model: /models/qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad
+    tp: 1
+    pin: true
+    max-num-seqs: 1
+    max-model-len: 262144
+    kv-cache-dtype: i8      # 8 bits: menos perda de precisão no contexto longo que o i4r (custa ~1,56 GiB a mais de VRAM)
+    placement: expert_tiered
+    embedding-placement: ram
+    ngram-placement: disk
+    weights-disk-tier: true
+    host-pool-mib: 9600     # o start.sh ajusta à RAM livre (9600 só texto, 11200 com imagens)
+    copyless-residents: false  # true guarda uma cópia de todos os experts na RAM: +6 GB sem ganho medido
+    prefix-cache-mib: 1024
+    checkpoint-slots: 16
+    checkpoint-draft-window: true  # o drafter não refaz 2048 tokens a cada turno de um agente
+    num-speculative-tokens: 3
+    draft-window: adaptive
+    mm-max-patches: 4096    # imagens ligadas, até ~1 megapixel por imagem (~1.000 tokens)
+    # Amostragem: a mesma do generation_config do modelo (modo com raciocínio).
+    temp: 1.0
+    top-p: 0.95
+    top-k: 20

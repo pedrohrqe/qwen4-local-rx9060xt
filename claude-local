@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Abre o Claude Code com o Qwen4 local (Radiance) em vez dos modelos da Anthropic.
+# Só esta sessão usa o modelo local. O comando "claude" normal não muda.
+# Instale com: ln -s "$PWD/claude-local" ~/.local/bin/claude-local
+QDIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+if ! curl -fs -m 2 http://127.0.0.1:8000/v1/models > /dev/null 2>&1; then
+  echo "O Radiance não está ligado. Iniciando..."
+  "$QDIR/start.sh" --api || exit 1
+fi
+exec claude --settings "$QDIR/claude-local.settings.json" "$@"
