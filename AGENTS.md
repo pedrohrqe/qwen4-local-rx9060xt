@@ -54,13 +54,28 @@ cd qwen4-local-rx9060xt
 
 Se o `git` não existe, peça ao usuário para instalá-lo.
 
+O projeto tem um assistente interativo para pessoas: `./setup.sh` (Linux e macOS) e `.\setup.ps1` (Windows). Ele faz perguntas no terminal. Como agente, não use o assistente. Siga os passos abaixo.
+
+## Links diretos dos modelos
+
+Use o script `download-models`. Se o script falha, baixe o arquivo pelo link direto e salve-o em `models/`.
+
+| Motor | Versão | Nome no script | Link direto |
+|---|---|---|---|
+| Radiance ou Brilliance | Normal (padrão) | `fast` | https://huggingface.co/davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2-MultilingualFix/resolve/main/qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad |
+| Radiance ou Brilliance | Sem censura | `uncensored` | https://huggingface.co/davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2/resolve/main/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad |
+| llama.cpp | Normal | `gguf-fast` | https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf e https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf (salve em `models/UD-Q4_K_XL/`) |
+| llama.cpp | Sem censura | `gguf-uncensored` | https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf e https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf |
+
+Use a versão sem censura somente se o usuário pede essa versão.
+
 ## Caminho A: Linux + AMD RDNA4 (Radiance)
 
 1. Confira o Docker: `docker run --rm hello-world`. Se falha, pare e peça ao usuário para instalar o Docker e entrar no grupo `docker`.
 2. Confira a GPU: `ls /dev/kfd /dev/dri/renderD128`. Os dois arquivos devem existir.
 3. Confira as ferramentas: `command -v curl jq`. As duas devem existir.
-4. Baixe o modelo (~43 GB) para `models/`: `./download-models.sh rapido`.
-5. Ligue o servidor: `./profiles/max-speed-text-256k.sh`. A primeira vez demora alguns minutos.
+4. Baixe o modelo (~43 GB) para `models/`: `./download-models.sh fast`. Para a versão sem censura, use `./download-models.sh uncensored`.
+5. Ligue o servidor: `./profiles/max-speed-text.sh`. Para a versão sem censura, use `./profiles/uncensored-max-speed-text.sh`. A primeira vez demora alguns minutos.
 6. Vá para "Verificação".
 
 Outros perfis estão na seção "Perfis" do `README.md`. Para parar tudo: `./stop-all.sh`.
@@ -71,7 +86,7 @@ Este caminho usa outro projeto. Ele não foi testado aqui.
 
 1. Abra https://github.com/adamczhang/Brilliance/releases e baixe o arquivo `.zip` do release mais novo.
 2. Siga a seção "Installation" do README do Brilliance.
-3. Baixe o modelo de https://huggingface.co/davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2.
+3. Baixe o modelo pelo link direto da seção "Links diretos dos modelos" (Radiance ou Brilliance).
 4. Use o perfil `qwen4-35b-1card-16g` se a placa tem 16 GB.
 5. Vá para "Verificação" e use a porta que o Brilliance mostra.
 
@@ -82,8 +97,10 @@ Rode os comandos na pasta principal do projeto.
 | Passo | Linux e macOS | Windows (PowerShell) |
 |---|---|---|
 | 1. Baixar o llama.cpp | `./llamacpp/install.sh` | `.\llamacpp\install.ps1` |
-| 2. Baixar o modelo (~36 GB) para `models/` | `./download-models.sh gguf-rapido` | `.\download-models.ps1 gguf-rapido` |
-| 3. Ligar o servidor | `./llamacpp/start.sh rapido` | `.\llamacpp\start.ps1 rapido` |
+| 2. Baixar o modelo (~36 GB) para `models/` | `./download-models.sh gguf-fast` | `.\download-models.ps1 gguf-fast` |
+| 3. Ligar o servidor | `./llamacpp/start.sh fast` | `.\llamacpp\start.ps1 fast` |
+
+Para a versão sem censura, use `gguf-uncensored` no passo 2 e `uncensored` no passo 3.
 
 - Windows: se aparece um erro de "execution policy", rode `Set-ExecutionPolicy -Scope Process Bypass` na mesma janela e repita o passo.
 - O passo 1 mostra a lista de GPUs no fim. Se a lista não mostra a GPU, rode `./llamacpp/install.sh vulkan` (ou `.\llamacpp\install.ps1 -Backend vulkan`).
@@ -93,8 +110,8 @@ Se o servidor para com "device lost", "out of memory" ou "Not enough memory", au
 
 | Sistema | Comando |
 |---|---|
-| Linux e macOS | `QWEN4_CPU_MOE=34 ./llamacpp/start.sh rapido` |
-| Windows | `$env:QWEN4_CPU_MOE=34; .\llamacpp\start.ps1 rapido` |
+| Linux e macOS | `QWEN4_CPU_MOE=34 ./llamacpp/start.sh fast` |
+| Windows | `$env:QWEN4_CPU_MOE=34; .\llamacpp\start.ps1 fast` |
 
 Se falha de novo, use 40. Se falha com 40, pare e mostre o erro ao usuário.
 

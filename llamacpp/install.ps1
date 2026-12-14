@@ -26,7 +26,7 @@ $dest = Join-Path 'bin' ('llama-' + $rel.tag_name)
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
 $zip = Join-Path 'bin' 'llama.zip'
 
-function Baixar-Zip($url) {
+function Save-Zip($url) {
   Write-Host "Baixando $url"
   curl.exe -fL --progress-bar -o $zip $url
   if ($LASTEXITCODE -ne 0) { throw "Falha no download: $url" }
@@ -34,10 +34,10 @@ function Baixar-Zip($url) {
   Remove-Item $zip
 }
 
-Baixar-Zip $asset.browser_download_url
+Save-Zip $asset.browser_download_url
 if ($cudart) {
   $c = $rel.assets | Where-Object { $_.name -eq $cudart } | Select-Object -First 1
-  if ($c) { Baixar-Zip $c.browser_download_url }
+  if ($c) { Save-Zip $c.browser_download_url }
 }
 $server = Get-ChildItem -Path $dest -Recurse -Filter 'llama-server.exe' | Select-Object -First 1
 & $server.FullName --list-devices
