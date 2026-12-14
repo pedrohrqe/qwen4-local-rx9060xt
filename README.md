@@ -176,10 +176,10 @@ A pasta `llamacpp/` roda o mesmo modelo em GGUF ([unsloth/Qwen4-35B-A3B-GGUF](ht
 
 | Perfil | Quantização | Download | Uso |
 |---|---|---|---|
-| `rapido` | UD-Q4_K_XL | ~36 GB | 1 agente, 256K |
-| `qualidade` | UD-Q6_K_XL | ~52 GB | 1 agente, 256K |
-| `agentes` | UD-Q4_K_XL | o mesmo do `rapido` | 3 agentes que dividem 256K |
-| `imagens` | projetor de visão `mmproj-F16` | ~0,9 GB | adicione `--imagens` (ou `-Imagens`) ao `ligar` |
+| `rapido` | UD-Q4_K_XL | ~36 GB | 1 agente, 256K. Medido: ~36 tok/s |
+| `qualidade` | UD-Q6_K_XL | ~52 GB | 1 agente, 256K. Não testado |
+| `agentes` | UD-Q4_K_XL | o mesmo do `rapido` | 3 agentes que dividem 256K. Medido: ~20 tok/s por agente, ~59 no total |
+| `imagens` | projetor de visão `mmproj-F16` | ~0,9 GB | adicione `--imagens` (ou `-Imagens`) ao `ligar`. Não testado |
 
 Os experts das primeiras `QWEN4_CPU_MOE` camadas ficam na RAM. O padrão é 28 para uma GPU de 16 GB e 0 no Mac, que tem memória unificada. Com uma GPU de 24 GB, use `QWEN4_CPU_MOE=8`. Se a VRAM acaba, aumente o valor.
 

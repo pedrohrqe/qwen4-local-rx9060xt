@@ -14,13 +14,13 @@ PERFIL="${1:-rapido}"; [ $# -gt 0 ] && shift
 DIR=$(ls -d bin/llama-b*/ 2>/dev/null | sort -V | tail -1 || true)
 SERVER="${DIR}llama-server"
 [ -n "$DIR" ] && [ -x "$SERVER" ] || { echo "Rode ./instalar.sh primeiro."; exit 1; }
-QUANT=UD-Q4_K_XL; NP=1; EXTRA=()
+QUANT=UD-Q4_K_XL; NP=1; EXTRA=(); CARGA=none
 CPU_MOE=28; [ "$(uname -s)" = Darwin ] && CPU_MOE=0
 CPU_MOE="${QWEN4_CPU_MOE:-$CPU_MOE}"
 case "$PERFIL" in
   rapido) ;;
   qualidade) QUANT=UD-Q6_K_XL ;;
-  agentes) NP=3; EXTRA+=(--kv-unified) ;;
+  agentes) NP=3; CARGA=mmap; EXTRA+=(--kv-unified) ;;  # mmap: com none, 3 slots estouram a VRAM/GTT
   *) echo "Uso: $0 [rapido|qualidade|agentes] [--imagens]"; exit 2 ;;
 esac
 if [ "${1:-}" = "--imagens" ]; then
@@ -36,7 +36,7 @@ echo "Perfil $PERFIL ($QUANT). API: http://127.0.0.1:${QWEN4_PORTA:-8000}/v1  (m
 exec "$SERVER" -m "$MODELO" -a qwen4,qwen4-agentes \
   --host 127.0.0.1 --port "${QWEN4_PORTA:-8000}" \
   -c "${QWEN4_CTX:-262144}" -np "$NP" -fa on -ctk q8_0 -ctv q8_0 \
-  -ncmoe "$CPU_MOE" --load-mode none --lazy-mode on -ot per_layer_token_embd=CPU \
+  -ncmoe "$CPU_MOE" --load-mode "$CARGA" --lazy-mode on -ot per_layer_token_embd=CPU \
   --spec-type draft-mtp --spec-draft-n-max 2 \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 --jinja \
-  "${EXTRA[@]}" "$@"
+  ${EXTRA[@]+"${EXTRA[@]}"} "$@"

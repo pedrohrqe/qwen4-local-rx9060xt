@@ -1,5 +1,5 @@
 ﻿# Liga o Qwen4 com o llama.cpp (Windows). Para com Ctrl+C.
-# Uso: .\ligar.ps1 [rapido|qualidade|agentes] [-Imagens] [-Extra '<opções do llama-server>']
+# Uso: .\ligar.ps1 [rapido|qualidade|agentes] [-Imagens] [-Extra '-c','32768']
 #   rapido     UD-Q4_K_XL, 1 agente, 256K de contexto
 #   qualidade  UD-Q6_K_XL, 1 agente, 256K de contexto
 #   agentes    UD-Q4_K_XL, 3 agentes ao mesmo tempo, 256K de contexto somados (compartilhados)
@@ -17,10 +17,10 @@ Set-Location $PSScriptRoot
 $server = Get-ChildItem -Path 'bin' -Recurse -Filter 'llama-server.exe' -ErrorAction SilentlyContinue |
   Sort-Object FullName | Select-Object -Last 1
 if (-not $server) { throw 'Rode .\instalar.ps1 primeiro.' }
-$quant = 'UD-Q4_K_XL'; $np = 1; $mais = @()
+$quant = 'UD-Q4_K_XL'; $np = 1; $mais = @(); $carga = 'none'
 switch ($Perfil) {
   'qualidade' { $quant = 'UD-Q6_K_XL' }
-  'agentes'   { $np = 3; $mais += '--kv-unified' }
+  'agentes'   { $np = 3; $carga = 'mmap'; $mais += '--kv-unified' }  # mmap: com none, 3 slots estouram a VRAM
 }
 if ($Imagens) {
   if (-not (Test-Path 'modelos\mmproj-F16.gguf')) { throw 'Rode .\baixar-modelo.ps1 imagens' }
@@ -37,7 +37,7 @@ Write-Host "Perfil $Perfil ($quant). API: http://127.0.0.1:$porta/v1  (modelo: q
 $args2 = @(
   '-m', $modelo, '-a', 'qwen4,qwen4-agentes', '--host', '127.0.0.1', '--port', $porta,
   '-c', $ctx, '-np', $np, '-fa', 'on', '-ctk', 'q8_0', '-ctv', 'q8_0',
-  '-ncmoe', $cpuMoe, '--load-mode', 'none', '--lazy-mode', 'on', '-ot', 'per_layer_token_embd=CPU',
+  '-ncmoe', $cpuMoe, '--load-mode', $carga, '--lazy-mode', 'on', '-ot', 'per_layer_token_embd=CPU',
   '--spec-type', 'draft-mtp', '--spec-draft-n-max', '2',
   '--temp', '1.0', '--top-p', '0.95', '--top-k', '20', '--min-p', '0.0', '--jinja'
 ) + $mais + $Extra
