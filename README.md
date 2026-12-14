@@ -5,6 +5,8 @@ O resultado é **~145 tok/s com 256K de contexto** numa placa de entrada, com AP
 
 Os modelos não estão neste repositório. Baixe-os do Hugging Face com os scripts de download (veja [Modelos](#modelos)).
 
+**Quer que um agente de IA instale para você?** Peça a ele: "Siga o arquivo AGENTS.md deste repositório". O [AGENTS.md](AGENTS.md) tem os passos exatos, com conferências e o que fazer em cada erro.
+
 ## Plataformas
 
 | Sistema e GPU | Motor | Onde | Estado |

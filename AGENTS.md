@@ -1,0 +1,130 @@
+# Guia para agentes: instalar e ligar o Qwen4 local
+
+Este guia é para um agente de IA que instala o projeto para um usuário. Siga os passos na ordem. Não pule passos. Não mude arquivos do projeto.
+
+## Regras
+
+1. Rode um comando de cada vez e leia o resultado.
+2. Se um comando falha, pare. Mostre ao usuário o comando e as últimas 20 linhas da saída.
+3. Não use `sudo` sem a permissão do usuário.
+4. Não instale programas sem a permissão do usuário. Mostre a lista antes.
+5. Não apague a pasta `models/` nem a pasta `llamacpp/modelos/`. Os modelos têm dezenas de GB.
+6. Os downloads demoram de 10 a 60 minutos. Não interrompa um download. Se ele cai, rode o mesmo comando de novo: ele continua de onde parou.
+
+## Passo 1: descubra o sistema e a GPU
+
+Rode o comando do sistema do usuário.
+
+| Sistema | Comando |
+|---|---|
+| Linux | `uname -s; lspci \| grep -iE 'vga\|3d\|display'` |
+| macOS | `uname -s; uname -m` |
+| Windows (PowerShell) | `Get-CimInstance Win32_VideoController \| Select-Object Name` |
+
+Escolha o caminho com esta tabela. Use a primeira linha que combina.
+
+| Sistema | GPU | Caminho |
+|---|---|---|
+| Linux | AMD RX 9060, RX 9070, R9700 (nomes "Navi 44" ou "Navi 48") | **A** (Radiance) |
+| Windows | AMD RX 9060, RX 9070, R9700 | **B** (Brilliance) |
+| macOS | Apple M1 ou mais novo (`uname -m` mostra `arm64`) | **C** (llama.cpp) |
+| Linux ou Windows | qualquer outra GPU (NVIDIA, Intel, outra AMD) | **C** (llama.cpp) |
+| macOS | Intel (`uname -m` mostra `x86_64`) | Pare. Diga ao usuário que não há suporte. |
+
+## Passo 2: confira a memória e o disco
+
+| Caminho | RAM livre mínima | Disco livre mínimo |
+|---|---|---|
+| A | 16 GB | 50 GB |
+| B | 32 GB de RAM total | 50 GB |
+| C | 32 GB de RAM total (no Mac, memória unificada) | 40 GB |
+
+- Linux: `free -g` (coluna "disponível" ou "available") e `df -h .`.
+- macOS: `sysctl -n hw.memsize` (em bytes) e `df -h .`.
+- Windows: `Get-CimInstance Win32_ComputerSystem \| Select-Object TotalPhysicalMemory` e `Get-PSDrive C`.
+
+Se falta memória ou disco, pare e diga ao usuário quanto falta.
+
+## Passo 3: baixe o projeto
+
+```bash
+git clone https://github.com/pedrohrqe/qwen4-local-rx9060xt.git
+cd qwen4-local-rx9060xt
+```
+
+Se o `git` não existe, peça ao usuário para instalá-lo.
+
+## Caminho A: Linux + AMD RDNA4 (Radiance)
+
+1. Confira o Docker: `docker run --rm hello-world`. Se falha, pare e peça ao usuário para instalar o Docker e entrar no grupo `docker`.
+2. Confira a GPU: `ls /dev/kfd /dev/dri/renderD128`. Os dois arquivos devem existir.
+3. Confira as ferramentas: `command -v curl jq`. As duas devem existir.
+4. Confira o `uv`: `command -v uv`. Se não existe, peça permissão e rode `curl -LsSf https://astral.sh/uv/install.sh | sh`.
+5. Baixe o modelo (~43 GB): `./baixar-modelos.sh rapido`.
+6. Ligue o servidor: `./ligar-velocidade-maxima-so-texto-256k.sh`. A primeira vez demora alguns minutos.
+7. Vá para "Verificação".
+
+Outros perfis estão na seção "Perfis" do `README.md`. Para parar tudo: `./desligar-tudo.sh`.
+
+## Caminho B: Windows + AMD RDNA4 (Brilliance)
+
+Este caminho usa outro projeto. Ele não foi testado aqui.
+
+1. Abra https://github.com/adamczhang/Brilliance/releases e baixe o arquivo `.zip` do release mais novo.
+2. Siga a seção "Installation" do README do Brilliance.
+3. Baixe o modelo de https://huggingface.co/davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2.
+4. Use o perfil `qwen4-35b-1card-16g` se a placa tem 16 GB.
+5. Vá para "Verificação" e use a porta que o Brilliance mostra.
+
+## Caminho C: llama.cpp (macOS, Windows, Linux sem RDNA4)
+
+Entre na pasta: `cd llamacpp`.
+
+| Passo | Linux e macOS | Windows (PowerShell) |
+|---|---|---|
+| 1. Baixar o llama.cpp | `./instalar.sh` | `.\instalar.ps1` |
+| 2. Baixar o modelo (~36 GB) | `./baixar-modelo.sh rapido` | `.\baixar-modelo.ps1 rapido` |
+| 3. Ligar o servidor | `./ligar.sh rapido` | `.\ligar.ps1 rapido` |
+
+- Windows: se aparece um erro de "execution policy", rode `Set-ExecutionPolicy -Scope Process Bypass` na mesma janela e repita o passo.
+- O passo 1 mostra a lista de GPUs no fim. Se a lista não mostra a GPU, rode `./instalar.sh vulkan` (ou `.\instalar.ps1 -Backend vulkan`).
+- O servidor fica aberto no terminal. Não feche o terminal. Use outro terminal para a verificação.
+
+Se o servidor para com "device lost", "out of memory" ou "Not enough memory", aumente o número de camadas na RAM e ligue de novo:
+
+| Sistema | Comando |
+|---|---|
+| Linux e macOS | `QWEN4_CPU_MOE=34 ./ligar.sh rapido` |
+| Windows | `$env:QWEN4_CPU_MOE=34; .\ligar.ps1 rapido` |
+
+Se falha de novo, use 40. Se falha com 40, pare e mostre o erro ao usuário.
+
+## Verificação
+
+Espere o servidor ligar. Depois rode:
+
+```bash
+curl -s http://127.0.0.1:8000/health
+```
+
+No Windows, use `curl.exe` em vez de `curl`. A resposta deve ter `ok`. Se não tem, espere 30 segundos e tente de novo, até 10 vezes.
+
+Faça um pedido de teste:
+
+```bash
+curl -s http://127.0.0.1:8000/v1/chat/completions -H 'Content-Type: application/json' -d '{"model":"qwen4","messages":[{"role":"user","content":"Diga oi em português."}],"max_tokens":50}'
+```
+
+A resposta deve ter um campo `"content"` com texto. Se sim, a instalação está completa.
+
+## Diga ao usuário
+
+Quando terminar, diga ao usuário:
+
+- o caminho usado (A, B ou C);
+- o endereço da API: `http://127.0.0.1:8000/v1`;
+- o nome do modelo: `qwen4`;
+- o comando para ligar o servidor de novo;
+- que qualquer API key funciona (por exemplo, `local`).
+
+Para usar o modelo no opencode ou no Claude Code, veja a seção "Integrações" do `README.md`.
