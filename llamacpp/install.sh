@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Baixa o llama.cpp oficial (binário pronto) para a pasta bin/. Linux e macOS.
-# Uso: ./instalar.sh [vulkan|cuda|rocm|cpu]
+# Uso: ./install.sh [vulkan|cuda|rocm|cpu]
 #   Sem argumento: macOS usa Metal; Linux usa CUDA se houver nvidia-smi, senão Vulkan.
 set -euo pipefail
 cd "$(dirname "$0")"

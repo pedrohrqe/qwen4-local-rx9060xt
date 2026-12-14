@@ -1,5 +1,5 @@
 ﻿# Baixa o llama.cpp oficial (binário pronto) para a pasta bin\. Windows.
-# Uso: .\instalar.ps1 [-Backend vulkan|cuda|rocm|cpu]
+# Uso: .\install.ps1 [-Backend vulkan|cuda|rocm|cpu]
 #   Sem -Backend: usa CUDA se houver nvidia-smi, senão Vulkan (AMD, Intel e NVIDIA).
 param([ValidateSet('', 'vulkan', 'cuda', 'rocm', 'cpu')][string]$Backend = '')
 $ErrorActionPreference = 'Stop'

@@ -27,7 +27,7 @@ O Radiance é muito mais rápido nesta placa: tem kernels próprios para RDNA4, 
 | 4 agentes | IQ4R-V4 | 64K cada | ~72 tok/s por agente, ~292 tok/s no total |
 
 - Teste needle: o modelo recuperou uma palavra-código num prompt de 215K tokens (prefill de ~3.900 tok/s).
-- Respostas de 512 tokens, raciocínio desligado, média de 12 medições. Script: `./medir-velocidade.sh`.
+- Respostas de 512 tokens, raciocínio desligado, média de 12 medições. Script: `./benchmark.sh`.
 
 ## Máquina testada
 
@@ -52,9 +52,9 @@ O Qwen4-35B-A3B é um modelo MoE: 35B parâmetros no total, mas só ~3B ativos p
 6. **Ajuste automático à RAM livre**: o `start.sh` mede a RAM e, se ela falta, reduz o contexto antes de mandar experts para o disco. Uma VRAM livre de KV recebe mais experts.
 7. **Perfis só de texto** (`mm-max-patches: 0`): a torre de visão sai da VRAM, e os experts ganham ~0,85 GiB.
 8. **Multiagentes**: `--paralelo N` divide os 256K de contexto entre N agentes, para manter o mesmo cache na VRAM. `checkpoint-draft-window: true` deixa cada turno de agente ~30 % mais rápido.
-9. **CPU em modo `performance`** (`./cpu-modo-performance.sh`).
+9. **CPU em modo `performance`** (`./cpu-performance-mode.sh`).
 
-Os detalhes, as medições e as pesquisas estão em [DOCUMENTACAO.md](DOCUMENTACAO.md).
+Os detalhes, as medições e as pesquisas estão em [DOCUMENTATION.md](DOCUMENTATION.md).
 
 ## Requisitos (Linux + AMD)
 
@@ -62,7 +62,7 @@ Os detalhes, as medições e as pesquisas estão em [DOCUMENTACAO.md](DOCUMENTAC
 - GPU AMD RDNA4 com `/dev/kfd` e `/dev/dri`.
 - ~16 GB de RAM livre para o perfil rápido, ~20 GB para o perfil de qualidade.
 - `curl` e `jq`.
-- Para baixar os modelos: [`uv`](https://docs.astral.sh/uv/) ou o `huggingface_hub` (`hf`).
+- Para baixar os modelos: `curl`.
 - Disco: ~44 GB para cada modelo.
 
 ## Modelos
@@ -74,7 +74,7 @@ Os detalhes, as medições e as pesquisas estão em [DOCUMENTACAO.md](DOCUMENTAC
 | Sem censura (opcional) | `qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad` | 42,8 GB | [davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2](https://huggingface.co/davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2) |
 
 ```bash
-./baixar-modelos.sh rapido        # ou: qualidade | sem-censura | todos
+./download-models.sh rapido        # ou: qualidade | sem-censura (aceita vários de uma vez)
 ```
 
 O script põe os arquivos em `models/`.
@@ -84,9 +84,9 @@ O script põe os arquivos em `models/`.
 ```bash
 git clone https://github.com/pedrohrqe/qwen4-local-rx9060xt.git
 cd qwen4-local-rx9060xt
-./baixar-modelos.sh rapido
-./ligar-velocidade-maxima-so-texto-256k.sh
-./medir-velocidade.sh
+./download-models.sh rapido
+./profiles/max-speed-text-256k.sh
+./benchmark.sh
 ```
 
 - API: `http://127.0.0.1:8000/v1` (OpenAI) e `http://127.0.0.1:8000/v1/messages` (Anthropic). O nome do modelo é `qwen4`. Qualquer API key funciona.
@@ -100,16 +100,16 @@ Rode um script por vez. Cada script troca o perfil anterior.
 
 | Script | Modelo | Imagens | Contexto | Velocidade medida |
 |---|---|---|---|---|
-| `ligar-velocidade-maxima-so-texto-256k.sh` | IQ4R | não | 256K | ~145 tok/s |
-| `ligar-com-imagens-256k.sh` | IQ4R | sim | 256K | ~141 tok/s |
-| `ligar-qualidade-maxima-so-texto-256k.sh` | IQ5R | não | 256K | ~111 tok/s |
-| `ligar-qualidade-maxima-com-imagens-256k.sh` | IQ5R | sim | 256K | não medida |
-| `ligar-orquestrador-e-2-subagentes-128k-cada-so-texto.sh` | IQ4R | não | 3 × 128K | 58–86 tok/s por agente |
-| `ligar-4-agentes-simultaneos-64k-cada-so-texto.sh` | IQ4R | não | 4 × 64K | ~72 tok/s por agente |
-| `ligar-chat-no-navegador-com-imagens.sh` | IQ4R + Open WebUI | sim | 256K | ~141 tok/s |
-| `ligar-chat-no-navegador-com-imagens-e-voz.sh` | IQ4R + Open WebUI + Whisper | sim | 256K | ~141 tok/s |
-| `ligar-sem-censura-velocidade-maxima-so-texto-256k.sh` | sem censura | não | 256K | não medida |
-| `ligar-sem-censura-chat-no-navegador-com-imagens.sh` | sem censura + Open WebUI | sim | 256K | não medida |
+| `profiles/max-speed-text-256k.sh` | IQ4R | não | 256K | ~145 tok/s |
+| `profiles/images-256k.sh` | IQ4R | sim | 256K | ~141 tok/s |
+| `profiles/max-quality-text-256k.sh` | IQ5R | não | 256K | ~111 tok/s |
+| `profiles/max-quality-images-256k.sh` | IQ5R | sim | 256K | não medida |
+| `profiles/orchestrator-2-subagents-128k-text.sh` | IQ4R | não | 3 × 128K | 58–86 tok/s por agente |
+| `profiles/4-agents-64k-text.sh` | IQ4R | não | 4 × 64K | ~72 tok/s por agente |
+| `profiles/web-chat-images.sh` | IQ4R + Open WebUI | sim | 256K | ~141 tok/s |
+| `profiles/web-chat-images-voice.sh` | IQ4R + Open WebUI + Whisper | sim | 256K | ~141 tok/s |
+| `profiles/uncensored-max-speed-text-256k.sh` | sem censura | não | 256K | não medida |
+| `profiles/uncensored-web-chat-images.sh` | sem censura + Open WebUI | sim | 256K | não medida |
 
 Opções do `start.sh` (os scripts acima usam estas opções):
 
@@ -128,11 +128,11 @@ Opções do `start.sh` (os scripts acima usam estas opções):
 
 | Script | Função |
 |---|---|
-| `desligar-tudo.sh` | Para os contêineres e libera a RAM e a VRAM |
-| `ver-status.sh` | Mostra o perfil em uso, a VRAM, a RAM e os últimos pedidos |
-| `medir-velocidade.sh` | Mede a velocidade. Com `--needle`, faz o teste de ~210K tokens. |
-| `cpu-modo-performance.sh` | Põe a CPU em modo `performance` (pede a senha com `pkexec`) |
-| `baixar-modelos.sh` | Baixa os modelos do Hugging Face |
+| `stop-all.sh` | Para os contêineres e libera a RAM e a VRAM |
+| `status.sh` | Mostra o perfil em uso, a VRAM, a RAM e os últimos pedidos |
+| `benchmark.sh` | Mede a velocidade. Com `--needle`, faz o teste de ~210K tokens. |
+| `cpu-performance-mode.sh` | Põe a CPU em modo `performance` (pede a senha com `pkexec`) |
+| `download-models.sh` | Baixa os modelos do Hugging Face |
 | `claude-local` | Abre o Claude Code com o modelo local |
 
 ## RAM cheia
@@ -148,7 +148,7 @@ O `start.sh` mede a RAM disponível antes de ligar o modelo e ajusta a configura
 | ~8 GB | 6 GiB de experts no NVMe | ~7 tok/s |
 | menos de ~6 GB | O script para e pede para fechar programas | — |
 
-- Para limitar a RAM do modelo, use `QWEN4_RAM_MIB=12000 ./ligar-...sh`.
+- Para limitar a RAM do modelo, use `QWEN4_RAM_MIB=12000 ./profiles/<perfil>.sh`.
 - Se você passa `--contexto N`, o script não reduz o contexto.
 
 ## Windows + AMD RDNA4 (Brilliance)
@@ -168,11 +168,11 @@ A pasta `llamacpp/` roda o mesmo modelo em GGUF ([unsloth/Qwen4-35B-A3B-GGUF](ht
 
 | Passo | Linux e macOS | Windows (PowerShell) |
 |---|---|---|
-| 1. Baixar o llama.cpp | `./instalar.sh` | `.\instalar.ps1` |
-| 2. Baixar o modelo | `./baixar-modelo.sh rapido` | `.\baixar-modelo.ps1 rapido` |
-| 3. Ligar | `./ligar.sh rapido` | `.\ligar.ps1 rapido` |
+| 1. Baixar o llama.cpp | `./llamacpp/install.sh` | `.\llamacpp\install.ps1` |
+| 2. Baixar o modelo para `models/` | `./download-models.sh gguf-rapido` | `.\download-models.ps1 gguf-rapido` |
+| 3. Ligar | `./llamacpp/start.sh rapido` | `.\llamacpp\start.ps1 rapido` |
 
-- O `instalar` escolhe o binário: Metal no Mac, CUDA se existe `nvidia-smi`, e Vulkan nos outros casos. Para escolher, use `./instalar.sh rocm` ou `.\instalar.ps1 -Backend cpu`, por exemplo.
+- O `install` escolhe o binário: Metal no Mac, CUDA se existe `nvidia-smi`, e Vulkan nos outros casos. Para escolher, use `./llamacpp/install.sh rocm` ou `.\llamacpp\install.ps1 -Backend cpu`, por exemplo.
 - Se o Windows bloqueia o script, rode `Set-ExecutionPolicy -Scope Process Bypass` antes, na mesma janela.
 - A API fica em `http://127.0.0.1:8000/v1`, com o modelo `qwen4`. As integrações abaixo funcionam igual.
 
@@ -181,7 +181,7 @@ A pasta `llamacpp/` roda o mesmo modelo em GGUF ([unsloth/Qwen4-35B-A3B-GGUF](ht
 | `rapido` | UD-Q4_K_XL | ~36 GB | 1 agente, 256K. Medido: ~36 tok/s |
 | `qualidade` | UD-Q6_K_XL | ~52 GB | 1 agente, 256K. Não testado |
 | `agentes` | UD-Q4_K_XL | o mesmo do `rapido` | 3 agentes que dividem 256K. Medido: ~20 tok/s por agente, ~59 no total |
-| `imagens` | projetor de visão `mmproj-F16` | ~0,9 GB | adicione `--imagens` (ou `-Imagens`) ao `ligar`. Não testado |
+| `--imagens` | projetor de visão `mmproj-F16` (`gguf-imagens`) | ~0,9 GB | adicione `--imagens` (ou `-Imagens`) ao `start`. Não testado |
 
 Os experts das primeiras `QWEN4_CPU_MOE` camadas ficam na RAM. O padrão é 28 para uma GPU de 16 GB e 0 no Mac, que tem memória unificada. Com uma GPU de 24 GB, use `QWEN4_CPU_MOE=8`. Se a VRAM acaba, aumente o valor.
 
@@ -191,7 +191,7 @@ Medição nesta máquina (Vulkan, b13267, UD-Q4_K_XL, MTP com 2 tokens): ~35 tok
 
 ### opencode
 
-Copie o bloco `provider.radiance` de [exemplos/opencode.json](exemplos/opencode.json) para o `~/.config/opencode/opencode.json`.
+Copie o bloco `provider.radiance` de [examples/opencode.json](examples/opencode.json) para o `~/.config/opencode/opencode.json`.
 
 - `radiance/qwen4`: perfis de um agente (256K).
 - `radiance/qwen4-agentes`: perfil de orquestrador + 2 subagentes (limite de 128K, igual ao do servidor). Os subagentes usam o mesmo modelo.
@@ -220,7 +220,7 @@ Com 30 GB de RAM, o limite prático é o IQ6R-L. Acima dele, os experts vão par
 
 - Uma geração longa bloqueia os outros clientes nos perfis de um agente (`max-num-seqs: 1`).
 - O modelo não ouve áudio. O perfil com voz transcreve o microfone com o Whisper do Open WebUI.
-- Nenhum motor testado ou pesquisado chega a ~100 tok/s com modelos de 50B ou mais nesta placa. Os detalhes estão em [DOCUMENTACAO.md](DOCUMENTACAO.md).
+- Nenhum motor testado ou pesquisado chega a ~100 tok/s com modelos de 50B ou mais nesta placa. Os detalhes estão em [DOCUMENTATION.md](DOCUMENTATION.md).
 
 ## Créditos
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Inicia o Radiance (Qwen4) e, se pedido, o Open WebUI.
-# Os scripts ligar-*.sh chamam este arquivo com um perfil pronto.
+# Os scripts profiles/*.sh chamam este arquivo com um perfil pronto.
 #
 # Opções:
 #   --api            só a API (sem Open WebUI)
@@ -47,7 +47,7 @@ sed -e "s|/models/[^ ]*\.rad|/models/$MODEL|" \
     -e "s|^\( *mm-max-patches:\) *[0-9]*|\1 $PATCHES|" \
     -e "s|^\( *max-model-len:\) *[0-9]*|\1 $CTX|" \
     -e "s|^\( *max-num-seqs:\) *[0-9]*|\1 $SEQS|" \
-    radiance.yaml > cache/perfil.base.yaml
+    radiance.yaml > cache/profile.base.yaml
 PROFILE="$VARIANT img=$IMAGES ctx=$CTX seqs=$SEQS"
 
 docker network inspect "$NET" > /dev/null 2>&1 || docker network create "$NET" > /dev/null
@@ -91,7 +91,7 @@ else
       -e "s|^\( *host-headroom-mib:\) *[0-9]*|\1 $HEADROOM|" \
       -e "s|^\( *prefix-cache-mib:\) *[0-9]*|\1 $PREFIX|" \
       -e "s|^\( *checkpoint-slots:\) *[0-9]*|\1 $SLOTS|" \
-      cache/perfil.base.yaml > cache/perfil.yaml
+      cache/profile.base.yaml > cache/profile.yaml
 
   DISK=0
   if [ "$POOL" -lt "$NEED" ]; then
@@ -102,7 +102,7 @@ else
     [ "$DEF" -gt 2350 ] && DISK=$(( DEF - 2350 ))
     if [ "$CTX_SET" = 0 ] && [ "$NEWCTX" -lt "$CTX" ]; then
       CTX=$NEWCTX
-      sed -i "s|^\( *max-model-len:\) *[0-9]*|\1 $CTX|" cache/perfil.yaml
+      sed -i "s|^\( *max-model-len:\) *[0-9]*|\1 $CTX|" cache/profile.yaml
       echo "Contexto reduzido para $CTX tokens, para caber na RAM."
     fi
   fi
@@ -120,7 +120,7 @@ else
     --group-add "$(getent group render | cut -d: -f3)" \
     --security-opt seccomp=unconfined --ipc host --ulimit memlock=-1 \
     -v "$DIR/models:/models:ro" \
-    -v "$DIR/cache/perfil.yaml:/config/radiance.yaml:ro" \
+    -v "$DIR/cache/profile.yaml:/config/radiance.yaml:ro" \
     -v "$DIR/cache:/cache" -e XDG_CACHE_HOME=/cache \
     -p 127.0.0.1:8000:8000 \
     stilldeadcode/radiance:latest --config /config/radiance.yaml > /dev/null

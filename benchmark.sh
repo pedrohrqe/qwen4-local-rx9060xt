@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Mede a velocidade do Qwen4 no Radiance: 4 respostas de 512 tokens.
-# Uso: ./bench.sh            (velocidade)
-#      ./bench.sh --needle   (também o teste de ~210K tokens, leva ~1 min)
+# Uso: ./benchmark.sh            (velocidade)
+#      ./benchmark.sh --needle   (também o teste de ~210K tokens, leva ~1 min)
 set -euo pipefail
 API=http://127.0.0.1:8000/v1/chat/completions
 prompts=(

@@ -8,7 +8,7 @@ Este guia é para um agente de IA que instala o projeto para um usuário. Siga o
 2. Se um comando falha, pare. Mostre ao usuário o comando e as últimas 20 linhas da saída.
 3. Não use `sudo` sem a permissão do usuário.
 4. Não instale programas sem a permissão do usuário. Mostre a lista antes.
-5. Não apague a pasta `models/` nem a pasta `llamacpp/modelos/`. Os modelos têm dezenas de GB.
+5. Não apague a pasta `models/`. Todos os modelos ficam nela e têm dezenas de GB.
 6. Os downloads demoram de 10 a 60 minutos. Não interrompa um download. Se ele cai, rode o mesmo comando de novo: ele continua de onde parou.
 
 ## Passo 1: descubra o sistema e a GPU
@@ -59,12 +59,11 @@ Se o `git` não existe, peça ao usuário para instalá-lo.
 1. Confira o Docker: `docker run --rm hello-world`. Se falha, pare e peça ao usuário para instalar o Docker e entrar no grupo `docker`.
 2. Confira a GPU: `ls /dev/kfd /dev/dri/renderD128`. Os dois arquivos devem existir.
 3. Confira as ferramentas: `command -v curl jq`. As duas devem existir.
-4. Confira o `uv`: `command -v uv`. Se não existe, peça permissão e rode `curl -LsSf https://astral.sh/uv/install.sh | sh`.
-5. Baixe o modelo (~43 GB): `./baixar-modelos.sh rapido`.
-6. Ligue o servidor: `./ligar-velocidade-maxima-so-texto-256k.sh`. A primeira vez demora alguns minutos.
-7. Vá para "Verificação".
+4. Baixe o modelo (~43 GB) para `models/`: `./download-models.sh rapido`.
+5. Ligue o servidor: `./profiles/max-speed-text-256k.sh`. A primeira vez demora alguns minutos.
+6. Vá para "Verificação".
 
-Outros perfis estão na seção "Perfis" do `README.md`. Para parar tudo: `./desligar-tudo.sh`.
+Outros perfis estão na seção "Perfis" do `README.md`. Para parar tudo: `./stop-all.sh`.
 
 ## Caminho B: Windows + AMD RDNA4 (Brilliance)
 
@@ -78,24 +77,24 @@ Este caminho usa outro projeto. Ele não foi testado aqui.
 
 ## Caminho C: llama.cpp (macOS, Windows, Linux sem RDNA4)
 
-Entre na pasta: `cd llamacpp`.
+Rode os comandos na pasta principal do projeto.
 
 | Passo | Linux e macOS | Windows (PowerShell) |
 |---|---|---|
-| 1. Baixar o llama.cpp | `./instalar.sh` | `.\instalar.ps1` |
-| 2. Baixar o modelo (~36 GB) | `./baixar-modelo.sh rapido` | `.\baixar-modelo.ps1 rapido` |
-| 3. Ligar o servidor | `./ligar.sh rapido` | `.\ligar.ps1 rapido` |
+| 1. Baixar o llama.cpp | `./llamacpp/install.sh` | `.\llamacpp\install.ps1` |
+| 2. Baixar o modelo (~36 GB) para `models/` | `./download-models.sh gguf-rapido` | `.\download-models.ps1 gguf-rapido` |
+| 3. Ligar o servidor | `./llamacpp/start.sh rapido` | `.\llamacpp\start.ps1 rapido` |
 
 - Windows: se aparece um erro de "execution policy", rode `Set-ExecutionPolicy -Scope Process Bypass` na mesma janela e repita o passo.
-- O passo 1 mostra a lista de GPUs no fim. Se a lista não mostra a GPU, rode `./instalar.sh vulkan` (ou `.\instalar.ps1 -Backend vulkan`).
+- O passo 1 mostra a lista de GPUs no fim. Se a lista não mostra a GPU, rode `./llamacpp/install.sh vulkan` (ou `.\llamacpp\install.ps1 -Backend vulkan`).
 - O servidor fica aberto no terminal. Não feche o terminal. Use outro terminal para a verificação.
 
 Se o servidor para com "device lost", "out of memory" ou "Not enough memory", aumente o número de camadas na RAM e ligue de novo:
 
 | Sistema | Comando |
 |---|---|
-| Linux e macOS | `QWEN4_CPU_MOE=34 ./ligar.sh rapido` |
-| Windows | `$env:QWEN4_CPU_MOE=34; .\ligar.ps1 rapido` |
+| Linux e macOS | `QWEN4_CPU_MOE=34 ./llamacpp/start.sh rapido` |
+| Windows | `$env:QWEN4_CPU_MOE=34; .\llamacpp\start.ps1 rapido` |
 
 Se falha de novo, use 40. Se falha com 40, pare e mostre o erro ao usuário.
 

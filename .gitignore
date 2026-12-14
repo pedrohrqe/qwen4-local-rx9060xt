@@ -1,8 +1,7 @@
-# Modelos (dezenas de GB): baixe com ./baixar-modelos.sh ou llamacpp/baixar-modelo.*
+# Modelos (dezenas de GB): baixe com ./download-models.sh ou download-models.*
 models/*
 !models/.gitkeep
-llamacpp/modelos/
-# Binários do llama.cpp: baixe com llamacpp/instalar.*
+# Binários do llama.cpp: baixe com llamacpp/install.*
 llamacpp/bin/
 # Gerado pelo start.sh e cache de kernels do Radiance
 cache/

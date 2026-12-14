@@ -33,18 +33,18 @@ O uso diário está no `README.md`.
 | Arquivo | Função |
 |---|---|
 | `radiance.yaml` | Configuração base do servidor |
-| `ligar-*.sh` | Um script para cada perfil. A tabela está no `README.md`. |
-| `start.sh` | Script base. Gera `cache/perfil.yaml` e sobe os contêineres. Opções: `--api`, `--sem-imagens`, `--audio`, `--uncensored`, `--contexto N`, `--paralelo N`, `--qualidade`, `--pouca-ram` |
-| `desligar-tudo.sh` | Para os dois contêineres e libera a RAM e a VRAM |
-| `ver-status.sh` | Mostra o perfil em uso e o uso de memória |
-| `medir-velocidade.sh` | Mede a velocidade. Com `--needle`, faz o teste de ~210K tokens |
-| `cpu-modo-performance.sh` | Põe a CPU em modo `performance` |
+| `profiles/*.sh` | Um script para cada perfil. A tabela está no `README.md`. |
+| `start.sh` | Script base. Gera `cache/profile.yaml` e sobe os contêineres. Opções: `--api`, `--sem-imagens`, `--audio`, `--uncensored`, `--contexto N`, `--paralelo N`, `--qualidade`, `--pouca-ram` |
+| `stop-all.sh` | Para os dois contêineres e libera a RAM e a VRAM |
+| `status.sh` | Mostra o perfil em uso e o uso de memória |
+| `benchmark.sh` | Mede a velocidade. Com `--needle`, faz o teste de ~210K tokens |
+| `cpu-performance-mode.sh` | Põe a CPU em modo `performance` |
 | `claude-local.settings.json` | Configuração do Claude Code para usar o modelo local |
 | `models/` | Arquivos `.rad`, os READMEs e as configurações originais dos autores |
 | `cache/` | Cache de kernels do Radiance |
-| `baixar-modelos.sh` | Baixa os modelos `.rad` do Hugging Face |
+| `download-models.sh` / `.ps1` | Baixa todos os modelos (`.rad` e GGUF) para `models/` |
 | `claude-local` | Liga o Radiance, se for preciso, e abre o Claude Code com o modelo local |
-| `exemplos/opencode.json` | Exemplo de provedor do opencode |
+| `examples/opencode.json` | Exemplo de provedor do opencode |
 | `llamacpp/` | Caminho multiplataforma com o llama.cpp (macOS, Windows e outras GPUs) |
 
 ## 4. Configuração atual (`radiance.yaml`)
@@ -108,7 +108,7 @@ Os pesos ficaram em IQ4R-V4. Uma quantização maior (IQ5R ou IQ6R) não cabe se
 
 ### opencode
 
-- Exemplo em `exemplos/opencode.json`. Copie o provedor `radiance` para o seu `~/.config/opencode/opencode.json`.
+- Exemplo em `examples/opencode.json`. Copie o provedor `radiance` para o seu `~/.config/opencode/opencode.json`.
 - Provedor `radiance`, modelo `radiance/qwen4`, em `http://127.0.0.1:8000/v1`.
 - Contexto de 262.144 tokens, saída de 32.768 tokens, raciocínio `high` por padrão, com as variantes `none`, `low` e `xhigh`.
 - Escolha o modelo local com `/models` ou `opencode run -m radiance/qwen4`. O modelo `radiance/qwen4-agentes` é para o perfil de orquestrador + 2 subagentes (128K).
@@ -185,7 +185,7 @@ O `start.sh` mede a RAM disponível antes de ligar o modelo e ajusta a configura
 | menos de ~6 GB | O script para e pede para fechar programas | — |
 
 - Para forçar o modo de pouca RAM, use `--pouca-ram`.
-- Para limitar a RAM do modelo, use `QWEN4_RAM_MIB=12000 ./ligar-...sh`.
+- Para limitar a RAM do modelo, use `QWEN4_RAM_MIB=12000 ./profiles/<perfil>.sh`.
 - Se você passar `--contexto N`, o script não reduz o contexto.
 - O pool de experts agora usa ~9,6 GB (só texto) ou ~11 GB (com imagens), contra ~16 GB antes. A velocidade não mudou.
 
@@ -193,8 +193,8 @@ O `start.sh` mede a RAM disponível antes de ligar o modelo e ajusta a configura
 
 ### Vários agentes ao mesmo tempo
 
-- `ligar-4-agentes-simultaneos-64k-cada-so-texto.sh`: 4 agentes com 64K de contexto cada.
-- `ligar-orquestrador-e-2-subagentes-128k-cada-so-texto.sh`: orquestrador + 2 subagentes com 128K de contexto cada (ver abaixo).
+- `profiles/4-agents-64k-text.sh`: 4 agentes com 64K de contexto cada.
+- `profiles/orchestrator-2-subagents-128k-text.sh`: orquestrador + 2 subagentes com 128K de contexto cada (ver abaixo).
 - A opção `--paralelo N` divide os 256K de contexto entre N agentes. Assim, o cache de contexto na VRAM fica igual e os experts não vão para o disco.
 - Se um agente passa do contexto dele, o servidor recusa o pedido. No opencode, configure o limite de contexto igual ao do perfil (65536 ou 87040).
 
@@ -208,7 +208,7 @@ A opção `checkpoint-draft-window: true` guarda a janela do drafter no cache. S
 
 ### Orquestrador + 2 subagentes (perfil recomendado para o opencode)
 
-1. Rode `./ligar-orquestrador-e-2-subagentes-128k-cada-so-texto.sh`.
+1. Rode `./profiles/orchestrator-2-subagents-128k-text.sh`.
 2. No opencode, escolha o modelo `radiance/qwen4-agentes`. Ele tem o limite de 128K, igual ao do servidor. Os subagentes usam o mesmo modelo.
 
 Teste com o orquestrador com ~87K tokens de contexto e 2 subagentes com ~20K cada, os três ao mesmo tempo:
@@ -225,7 +225,7 @@ Teste com o orquestrador com ~87K tokens de contexto e 2 subagentes com ~20K cad
 
 ### Qualidade máxima com um agente
 
-- `ligar-qualidade-maxima-so-texto-256k.sh` e `ligar-qualidade-maxima-com-imagens-256k.sh` usam o modelo IQ5R-V4 (StillDeadcode, ~5 bits, 44 GiB).
+- `profiles/max-quality-text-256k.sh` e `profiles/max-quality-images-256k.sh` usam o modelo IQ5R-V4 (StillDeadcode, ~5 bits, 44 GiB).
 - Pelos dados do autor, o desvio em relação ao modelo original (KL) cai de 0,0216 (IQ4R) para 0,0150 (IQ5R). Isso mede a fidelidade ao modelo BF16, não a nota em tarefas.
 - Medido: ~111 tok/s com contexto curto, 101–128 tok/s com 215K de contexto. O teste needle passou. Não apareceram caracteres chineses em PT-BR, mesmo sem a correção multilíngue.
 - RAM: o pool de experts usa ~13,4 GiB (só texto), contra ~9,6 GiB do IQ4R. Com pouca RAM, o `start.sh` reduz o contexto, como nos outros perfis.
