@@ -118,11 +118,11 @@ if [ "$ENGINE" = 1 ]; then
   info "Docker OK."
 
   VERSION=$(menu "Escolha a versão do modelo" \
+    "Sem censura (padrão, 42,8 GB, ~140 tok/s): remove as recusas do modelo" \
     "Normal, rápida (42,8 GB, ~140 tok/s)" \
-    "Normal, qualidade máxima (47,5 GB, ~111 tok/s, precisa de mais RAM)" \
-    "Sem censura (42,8 GB): remove as recusas do modelo")
+    "Normal, qualidade máxima (47,5 GB, ~111 tok/s, precisa de mais RAM)")
   OPTS=""
-  case "$VERSION" in 1) MODEL=fast ;; 2) MODEL=quality; OPTS="--quality" ;; 3) MODEL=uncensored; OPTS="--uncensored" ;; esac
+  case "$VERSION" in 1) MODEL=uncensored; OPTS="--uncensored" ;; 2) MODEL=fast ;; 3) MODEL=quality; OPTS="--quality" ;; esac
 
   USAGE=$(menu "Como você vai usar o modelo?" \
     "Chat no navegador (Open WebUI), com imagens" \
@@ -170,10 +170,10 @@ else
 fi
 
 VERSION=$(menu "Escolha a versão do modelo" \
+  "Sem censura (padrão, Q4_K_M, 37 GB): remove as recusas do modelo" \
   "Normal, rápida (UD-Q4_K_XL, 36 GB)" \
-  "Normal, qualidade (UD-Q6_K_XL, 52 GB, mais lenta)" \
-  "Sem censura (Q4_K_M, 37 GB): remove as recusas do modelo (não testado)")
-case "$VERSION" in 1) MODEL=gguf-fast; PROFILE_NAME=fast ;; 2) MODEL=gguf-quality; PROFILE_NAME=quality ;; 3) MODEL=gguf-uncensored; PROFILE_NAME=uncensored ;; esac
+  "Normal, qualidade (UD-Q6_K_XL, 52 GB, mais lenta)")
+case "$VERSION" in 1) MODEL=gguf-uncensored; PROFILE_NAME=uncensored ;; 2) MODEL=gguf-fast; PROFILE_NAME=fast ;; 3) MODEL=gguf-quality; PROFILE_NAME=quality ;; esac
 IMAGES_OPT=""
 if confirm "Quer enviar imagens para o modelo? (baixa mais 0,9 GB e usa mais memória)"; then IMAGES_OPT="--images"; MODEL="$MODEL gguf-images"; fi
 CTX=$(ask_context 64k)

@@ -19,46 +19,50 @@ O Radiance é muito mais rápido nesta placa: tem kernels próprios para RDNA4, 
 
 ## Resultados
 
-Velocidade de geração (decode) nesta máquina, por script e opção de início. As células vazias estão em medição.
+Velocidade de geração (decode) nesta máquina, por script e opção de início. Medição de 2026-12-14.
 
 ### Radiance (Linux + AMD RDNA4)
 
 | Comando | Modelo | Imagens | Contexto | Decode (tok/s) |
 |---|---|---|---|---|
-| `./profiles/max-speed-text.sh` | IQ4R | não | 256K | |
-| `./profiles/max-speed-text.sh 128k` | IQ4R | não | 128K | |
-| `./profiles/max-speed-text.sh 64k` | IQ4R | não | 64K | |
-| `./profiles/max-speed-text.sh 32k` | IQ4R | não | 32K | |
-| `./profiles/max-speed-text.sh 16k` | IQ4R | não | 16K | |
-| `./profiles/long-context-512k-text.sh` | IQ4R | não | 512K | |
-| `./profiles/long-context-1m-text.sh` | IQ4R, cache i4r | não | 1M | |
-| `./profiles/images.sh` | IQ4R | sim | 256K | |
-| `./profiles/web-chat-images.sh` | IQ4R + Open WebUI | sim | 256K | |
-| `./profiles/web-chat-images-voice.sh` | IQ4R + Open WebUI + Whisper | sim | 256K | |
-| `./profiles/max-quality-text.sh` | IQ5R | não | 256K | |
-| `./profiles/max-quality-images.sh` | IQ5R | sim | 256K | |
-| `./profiles/uncensored-max-speed-text.sh` | sem censura | não | 256K | |
-| `./profiles/uncensored-web-chat-images.sh` | sem censura + Open WebUI | sim | 256K | |
-| `./profiles/orchestrator-2-subagents-text.sh` | IQ4R | não | 3 × 128K | |
-| `./profiles/4-agents-text.sh` | IQ4R | não | 4 × 64K | |
-| `./profiles/max-speed-text.sh --low-ram` | IQ4R | não | 256K | |
+| `./profiles/max-speed-text.sh` | IQ4R | não | 256K | 144 |
+| `./profiles/max-speed-text.sh 128k` | IQ4R | não | 128K | 143 |
+| `./profiles/max-speed-text.sh 64k` | IQ4R | não | 64K | 146 |
+| `./profiles/max-speed-text.sh 32k` | IQ4R | não | 32K | 143 |
+| `./profiles/max-speed-text.sh 16k` | IQ4R | não | 16K | 149 |
+| `./profiles/long-context-512k-text.sh` | IQ4R | não | 512K | 145 |
+| `./profiles/long-context-1m-text.sh` | IQ4R, cache i4r | não | 1M | 120 |
+| `./profiles/images.sh` | IQ4R | sim | 256K | 135 |
+| `./profiles/web-chat-images.sh` | IQ4R + Open WebUI | sim | 256K | 148 |
+| `./profiles/web-chat-images-voice.sh` | IQ4R + Open WebUI + Whisper | sim | 256K | 152 |
+| `./profiles/max-quality-text.sh` | IQ5R | não | 256K | 109 |
+| `./profiles/max-quality-images.sh` | IQ5R | sim | 256K | 108 |
+| `./profiles/uncensored-max-speed-text.sh` | sem censura | não | 256K | 148 |
+| `./profiles/uncensored-web-chat-images.sh` | sem censura + Open WebUI | sim | 256K | 142 |
+| `./profiles/orchestrator-2-subagents-text.sh` | IQ4R | não | 3 × 128K | 85 por agente, 255 no total |
+| `./profiles/4-agents-text.sh` | IQ4R | não | 4 × 64K | 81 por agente, 325 no total |
+| `./profiles/max-speed-text.sh --low-ram` | IQ4R | não | 256K | 139 |
 
 ### llama.cpp (Vulkan, a mesma placa)
 
 | Comando | Modelo | Imagens | Contexto | Decode (tok/s) |
 |---|---|---|---|---|
-| `./llamacpp/start.sh fast` | UD-Q4_K_XL | não | 256K | |
-| `./llamacpp/start.sh fast 128k` | UD-Q4_K_XL | não | 128K | |
-| `./llamacpp/start.sh fast 64k` | UD-Q4_K_XL | não | 64K | |
-| `./llamacpp/start.sh fast 32k` | UD-Q4_K_XL | não | 32K | |
-| `./llamacpp/start.sh fast 16k` | UD-Q4_K_XL | não | 16K | |
-| `./llamacpp/start.sh fast 64k --images` | UD-Q4_K_XL + mmproj | sim | 64K | |
-| `./llamacpp/start.sh agents` | UD-Q4_K_XL | não | 3 agentes, 256K somados | |
-| `./llamacpp/start.sh quality` | UD-Q6_K_XL | não | 256K | |
-| `./llamacpp/start.sh uncensored` | Q4_K_M sem censura | não | 256K | |
+| `./llamacpp/start.sh fast` | UD-Q4_K_XL | não | 256K | 37 |
+| `./llamacpp/start.sh fast 128k` | UD-Q4_K_XL | não | 128K | 42 |
+| `./llamacpp/start.sh fast 64k` | UD-Q4_K_XL | não | 64K | não medido |
+| `./llamacpp/start.sh fast 32k` | UD-Q4_K_XL | não | 32K | não medido |
+| `./llamacpp/start.sh fast 16k` | UD-Q4_K_XL | não | 16K | não medido |
+| `./llamacpp/start.sh fast 64k --images` | UD-Q4_K_XL + mmproj | sim | 64K | não medido |
+| `./llamacpp/start.sh agents` | UD-Q4_K_XL | não | 3 agentes, 256K somados | não medido |
+| `./llamacpp/start.sh quality` | UD-Q6_K_XL | não | 256K | não medido (modelo não baixado) |
+| `./llamacpp/start.sh uncensored` | Q4_K_M sem censura | não | 256K | não medido (modelo não baixado) |
 
 - Método: respostas de 512 tokens, raciocínio desligado, média de 4 respostas (`./benchmark.sh`). Com vários agentes, os pedidos são simultâneos e o valor é por agente.
-- Teste needle: o modelo recuperou uma palavra-código num prompt de 215K tokens (prefill de ~3.900 tok/s).
+- Cada resposta varia de ~10 % a ~15 % em torno da média. Diferenças menores que isso não são significativas.
+- No Radiance, o contexto quase não muda a velocidade com prompts curtos: os experts que vão para a RAM são os menos usados. No perfil de 1M, o cache i4r e os experts no disco baixam a velocidade para ~120 tok/s.
+- No llama.cpp, menos contexto deixa mais experts na VRAM: 42 tok/s com 128K, contra 37 tok/s com 256K. As linhas "não medido" ficaram para depois.
+- Teste needle: o modelo recuperou uma palavra-código num prompt de 215K tokens (prefill de ~3.900 tok/s) e, no perfil de 1M, num prompt de 876.350 tokens (prefill de ~3.000 tok/s, 290 s).
+- No perfil de 1M, um prompt de 980K tokens falhou ("the KV pool cannot hold it"). Use prompts de até ~880K tokens.
 
 ## Máquina testada
 
@@ -170,6 +174,8 @@ Rode um script por vez. Cada script troca o perfil anterior. As velocidades est�
 | `profiles/uncensored-web-chat-images.sh` | sem censura + Open WebUI | sim | 256K | Chat no navegador |
 
 Todos os scripts aceitam o contexto no fim: `./profiles/max-speed-text.sh 64k`. Use de 4096 a 1048576 tokens (ou `4k` a `1024k`). Com menos contexto, mais experts ficam na VRAM, e o servidor usa menos RAM.
+
+O modelo padrão (`fast`) é opcional. Se ele não está em `models/` e o modelo sem censura está, os perfis normais usam o modelo sem censura.
 
 Acima de 512K no total, o `start.sh` troca o cache de contexto de i8 para i4r (4 bits), para o contexto caber na VRAM.
 

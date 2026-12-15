@@ -50,6 +50,13 @@ done
 if [ "$SEQS" -gt 1 ] && [ "$CTX_SET" = 0 ]; then CTX=$(( 262144 / SEQS / 1024 * 1024 )); fi
 [ "$API_ONLY" = 1 ] && [ "$AUDIO" = 1 ] && { echo "--audio precisa do Open WebUI: não use com --api."; exit 2; }
 
+# O modelo padrão é opcional: se ele não foi baixado e o sem censura existe, use o sem censura.
+if [ "$VARIANT" = original ] && [ ! -f "models/$MODEL" ] && [ -f models/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad ]; then
+  MODEL=qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad; VARIANT=uncensored
+  echo "O modelo padrão não está em models/. Uso o modelo sem censura."
+fi
+[ -f "models/$MODEL" ] || { echo "Modelo não encontrado: models/$MODEL. Rode ./download-models.sh (fast, quality ou uncensored)." >&2; exit 1; }
+
 # Gera a configuração do perfil a partir do radiance.yaml.
 # Cache de contexto: i8 (~10,7 KiB por token) até 512K no total; acima disso, i4r (~5,4 KiB por token),
 # para 1M de contexto caber na VRAM. O i4r perde um pouco mais de precisão no contexto longo.

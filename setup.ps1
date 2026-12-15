@@ -62,11 +62,11 @@ if ($engine -eq 1) {
   Write-Info '4. Baixe o modelo para a pasta models. Este assistente pode baixar agora.'
   Start-Process 'https://github.com/adamczhang/Brilliance/releases'
   $modelChoice = Read-Menu 'Qual modelo baixar para o Brilliance?' @(
-    'Normal, rápido (42,8 GB)', 'Normal, qualidade máxima (47,5 GB)', 'Sem censura (42,8 GB)', 'Nenhum agora')
+    'Sem censura (padrão, 42,8 GB)', 'Normal, rápido (42,8 GB)', 'Normal, qualidade máxima (47,5 GB)', 'Nenhum agora')
   switch ($modelChoice) {
-    1 { & .\download-models.ps1 fast }
-    2 { & .\download-models.ps1 quality }
-    3 { & .\download-models.ps1 uncensored }
+    1 { & .\download-models.ps1 uncensored }
+    2 { & .\download-models.ps1 fast }
+    3 { & .\download-models.ps1 quality }
   }
   Write-Title 'Pronto. O modelo fica na pasta models. Indique esse arquivo na configuração do Brilliance.'
   exit 0
@@ -81,11 +81,11 @@ if (Get-ChildItem -Path llamacpp\bin -Recurse -Filter llama-server.exe -ErrorAct
 }
 
 $modelChoice = Read-Menu 'Escolha a versão do modelo' @(
+  'Sem censura (padrão, Q4_K_M, 37 GB): remove as recusas do modelo',
   'Normal, rápida (UD-Q4_K_XL, 36 GB)',
-  'Normal, qualidade (UD-Q6_K_XL, 52 GB, mais lenta)',
-  'Sem censura (Q4_K_M, 37 GB): remove as recusas do modelo (não testado)')
-$modelArg = @('gguf-fast', 'gguf-quality', 'gguf-uncensored')[$modelChoice - 1]
-$profileName = @('fast', 'quality', 'uncensored')[$modelChoice - 1]
+  'Normal, qualidade (UD-Q6_K_XL, 52 GB, mais lenta)')
+$modelArg = @('gguf-uncensored', 'gguf-fast', 'gguf-quality')[$modelChoice - 1]
+$profileName = @('uncensored', 'fast', 'quality')[$modelChoice - 1]
 $downloads = @($modelArg)
 $images = $false
 if (Confirm-Choice 'Quer enviar imagens para o modelo? (baixa mais 0,9 GB e usa mais memória)') { $images = $true; $downloads += 'gguf-images' }
