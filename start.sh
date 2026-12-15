@@ -9,7 +9,7 @@
 #                    Padrão 262144 (256K). Menos contexto = mais VRAM para os experts = mais velocidade
 #                    e menos RAM. Com --parallel, N é o contexto de cada agente.
 #   --audio          Open WebUI com voz: microfone transcrito pelo Whisper local (CPU)
-#   --uncensored     modelo sem censura
+#   --uncensored     modelo sem censura (padrão)
 #   --parallel N     atende N pedidos ao mesmo tempo (multiagentes); o contexto é dividido entre eles
 #   --quality        modelo IQ5R (~5 bits): mais fiel ao original, mais lento e usa ~3,7 GB a mais de RAM
 #   --low-ram        força o modo de pouca RAM (o modo também liga sozinho quando falta RAM)
@@ -23,7 +23,7 @@ cd "$(dirname "$0")"
 DIR="$PWD"
 NET=qwen4-local
 
-EXTRA=0; SEQS=1; CTX_SET=0; LOW_RAM=0; API_ONLY=0; IMAGES=1; CTX=262144; AUDIO=0; MODEL=qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad; VARIANT=original
+EXTRA=0; SEQS=1; CTX_SET=0; LOW_RAM=0; API_ONLY=0; IMAGES=1; CTX=262144; AUDIO=0; MODEL=qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad; VARIANT=uncensored
 # Aceita 32768, 32k ou 32K. Arredonda para baixo, para um múltiplo de 1024.
 parse_ctx() {
   [[ "$1" =~ ^[0-9]+[kK]?$ ]] || { echo "Contexto inválido: $1 (use um número inteiro, por exemplo 32768 ou 32k)" >&2; exit 2; }
@@ -50,10 +50,10 @@ done
 if [ "$SEQS" -gt 1 ] && [ "$CTX_SET" = 0 ]; then CTX=$(( 262144 / SEQS / 1024 * 1024 )); fi
 [ "$API_ONLY" = 1 ] && [ "$AUDIO" = 1 ] && { echo "--audio precisa do Open WebUI: não use com --api."; exit 2; }
 
-# O modelo padrão é opcional: se ele não foi baixado e o sem censura existe, use o sem censura.
-if [ "$VARIANT" = original ] && [ ! -f "models/$MODEL" ] && [ -f models/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad ]; then
-  MODEL=qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad; VARIANT=uncensored
-  echo "O modelo padrão não está em models/. Uso o modelo sem censura."
+# O modelo sem censura é opcional: se ele não foi baixado e o fast existe, use o fast.
+if [ "$VARIANT" = uncensored ] && [ ! -f "models/$MODEL" ] && [ -f models/qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad ]; then
+  MODEL=qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad; VARIANT=original
+  echo "O modelo sem censura não está em models/. Uso o modelo fast."
 fi
 [ -f "models/$MODEL" ] || { echo "Modelo não encontrado: models/$MODEL. Rode ./download-models.sh (fast, quality ou uncensored)." >&2; exit 1; }
 
@@ -145,6 +145,7 @@ else
     --group-add "$(getent group render | cut -d: -f3)" \
     --security-opt seccomp=unconfined --ipc host --ulimit memlock=-1 \
     -v "$DIR/models:/models:ro" \
+    -v "$DIR/templates:/templates:ro" \
     -v "$DIR/cache/profile.yaml:/config/radiance.yaml:ro" \
     -v "$DIR/cache:/cache" -e XDG_CACHE_HOME=/cache \
     -p 127.0.0.1:8000:8000 \

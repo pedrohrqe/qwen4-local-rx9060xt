@@ -1,17 +1,17 @@
 ﻿# Liga o Qwen4 com o llama.cpp (Windows). Para com Ctrl+C.
-# Uso: .\start.ps1 [fast|quality|agents] [contexto] [-Images] [-Extra '--port','8080']
+# Uso: .\start.ps1 [uncensored|fast|quality|agents] [contexto] [-Images] [-Extra '--port','8080']
 #   contexto   número inteiro ou com "k" (32k = 32768). Padrão 262144 (256K).
 #              Menos contexto = mais camadas na GPU = mais velocidade.
 #   fast       UD-Q4_K_XL, 1 agente, 256K de contexto
 #   quality    UD-Q6_K_XL, 1 agente, 256K de contexto
 #   agents     UD-Q4_K_XL, 3 agentes ao mesmo tempo, 256K de contexto somados (compartilhados)
-#   uncensored   Q4_K_M sem censura (OpenUncensored), 1 agente. Não testado.
+#   uncensored   Q4_K_M sem censura (OpenUncensored), 1 agente. Padrão. Não testado.
 #   -Images    liga a visão (precisa de ..\download-models.ps1 gguf-images)
 # Variáveis: QWEN4_PORT (padrão 8000)
 #   QWEN4_CPU_MOE  camadas com experts na RAM, não na GPU. Padrão para GPU de 16 GB: 18 (16K) a 28 (256K).
 #                  GPU de 24 GB: use ~8. GPU de 12 GB: use ~32. Se faltar VRAM, aumente o valor.
 param(
-  [ValidateSet('fast', 'quality', 'agents', 'uncensored')][string]$Profile = 'fast',
+  [ValidateSet('fast', 'quality', 'agents', 'uncensored')][string]$Profile = 'uncensored',
   [ValidatePattern('^[0-9]+[kK]?$')][string]$Context = '262144',
   [switch]$Images,
   [string[]]$Extra = @()

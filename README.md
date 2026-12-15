@@ -33,6 +33,7 @@ Velocidade de geração (decode) nesta máquina, por script e opção de início
 | `./profiles/long-context-512k-text.sh` | IQ4R | não | 512K | 145 |
 | `./profiles/long-context-1m-text.sh` | IQ4R, cache i4r | não | 1M | 120 |
 | `./profiles/images.sh` | IQ4R | sim | 256K | 135 |
+| `./profiles/max-speed-images.sh` | IQ4R | sim | 256K | 135 |
 | `./profiles/web-chat-images.sh` | IQ4R + Open WebUI | sim | 256K | 148 |
 | `./profiles/web-chat-images-voice.sh` | IQ4R + Open WebUI + Whisper | sim | 256K | 152 |
 | `./profiles/max-quality-text.sh` | IQ5R | não | 256K | 109 |
@@ -105,8 +106,8 @@ Os detalhes, as medições e as pesquisas estão em [DOCUMENTATION.md](DOCUMENTA
 Os modelos não estão neste repositório. Baixe-os com o script, ou pelos links diretos abaixo. Salve todos os arquivos na pasta `models/`. Para o GGUF, mantenha a subpasta (`models/UD-Q4_K_XL/`).
 
 ```bash
-./download-models.sh fast                 # Linux e macOS
-.\download-models.ps1 gguf-fast           # Windows
+./download-models.sh uncensored           # Linux e macOS
+.\download-models.ps1 gguf-uncensored     # Windows
 ```
 
 O script aceita vários nomes de uma vez: `fast`, `quality`, `uncensored`, `gguf-fast`, `gguf-quality`, `gguf-uncensored` e `gguf-images`.
@@ -115,9 +116,9 @@ O script aceita vários nomes de uma vez: `fast`, `quality`, `uncensored`, `gguf
 
 | Versão | Nome no script | Tamanho | Link direto | Página |
 |---|---|---|---|---|
-| Normal, rápida (padrão) | `fast` | 42,8 GB | [qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad](https://huggingface.co/davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2-MultilingualFix/resolve/main/qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad) | [davetha](https://huggingface.co/davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2-MultilingualFix) |
+| Normal, rápida | `fast` | 42,8 GB | [qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad](https://huggingface.co/davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2-MultilingualFix/resolve/main/qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad) | [davetha](https://huggingface.co/davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2-MultilingualFix) |
 | Normal, qualidade máxima | `quality` | 47,5 GB | [qwen4-35b-a3b-iq5r-v4-df2.rad](https://huggingface.co/StillDeadcode/qwen4-35b-a3b-iqr-v4/resolve/main/qwen4-35b-a3b-iq5r-v4-df2.rad) | [StillDeadcode](https://huggingface.co/StillDeadcode/qwen4-35b-a3b-iqr-v4) |
-| Sem censura | `uncensored` | 42,8 GB | [qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad](https://huggingface.co/davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2/resolve/main/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad) | [davetha](https://huggingface.co/davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2) |
+| Sem censura (padrão) | `uncensored` | 42,8 GB | [qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad](https://huggingface.co/davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2/resolve/main/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad) | [davetha](https://huggingface.co/davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2) |
 
 ### GGUF (llama.cpp: macOS, Windows e outras GPUs)
 
@@ -125,7 +126,7 @@ O script aceita vários nomes de uma vez: `fast`, `quality`, `uncensored`, `gguf
 |---|---|---|---|---|
 | Normal, rápida | `gguf-fast` | 36,2 GB | [parte 1](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf) e [parte 2](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf), em `models/UD-Q4_K_XL/` | [unsloth](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) |
 | Normal, qualidade | `gguf-quality` | 52,2 GB | [parte 1](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf) e [parte 2](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf), em `models/UD-Q6_K_XL/` | [unsloth](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) |
-| Sem censura | `gguf-uncensored` | 37,3 GB | [modelo Q4_K_M](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf) e [MTP](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf), em `models/` | [OpenUncensored](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF) |
+| Sem censura (padrão) | `gguf-uncensored` | 37,3 GB | [modelo Q4_K_M](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf) e [MTP](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf), em `models/` | [OpenUncensored](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF) |
 | Visão (imagens), opcional | `gguf-images` | 0,9 GB | [mmproj-F16.gguf](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/mmproj-F16.gguf), em `models/` | [unsloth](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) |
 
 A versão sem censura remove as recusas do modelo (técnica *abliteration*). Ela não tem a correção multilíngue. Use-a com responsabilidade.
@@ -144,7 +145,7 @@ Para fazer os passos à mão (Linux + AMD RDNA4):
 ```bash
 git clone https://github.com/pedrohrqe/qwen4-local-rx9060xt.git
 cd qwen4-local-rx9060xt
-./download-models.sh fast
+./download-models.sh uncensored
 ./profiles/max-speed-text.sh
 ./benchmark.sh
 ```
@@ -162,6 +163,7 @@ Rode um script por vez. Cada script troca o perfil anterior. As velocidades est�
 |---|---|---|---|---|
 | `profiles/max-speed-text.sh` | IQ4R | não | 256K | API: opencode, Claude Code |
 | `profiles/images.sh` | IQ4R | sim | 256K | API com imagens |
+| `profiles/max-speed-images.sh` | IQ4R | sim | 256K | API com imagens, velocidade máxima |
 | `profiles/max-quality-text.sh` | IQ5R | não | 256K | API, mais fiel ao modelo original |
 | `profiles/max-quality-images.sh` | IQ5R | sim | 256K | API com imagens, mais fiel |
 | `profiles/orchestrator-2-subagents-text.sh` | IQ4R | não | 3 × 128K | 3 agentes ao mesmo tempo |
@@ -175,7 +177,7 @@ Rode um script por vez. Cada script troca o perfil anterior. As velocidades est�
 
 Todos os scripts aceitam o contexto no fim: `./profiles/max-speed-text.sh 64k`. Use de 4096 a 1048576 tokens (ou `4k` a `1024k`). Com menos contexto, mais experts ficam na VRAM, e o servidor usa menos RAM.
 
-O modelo padrão (`fast`) é opcional. Se ele não está em `models/` e o modelo sem censura está, os perfis normais usam o modelo sem censura.
+O modelo padrão é o sem censura (`uncensored`). Se ele não está em `models/` e o modelo `fast` está, os perfis normais usam o modelo `fast`.
 
 Acima de 512K no total, o `start.sh` troca o cache de contexto de i8 para i4r (4 bits), para o contexto caber na VRAM.
 

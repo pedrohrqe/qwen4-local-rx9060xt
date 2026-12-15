@@ -17,15 +17,15 @@ O uso diário está no `README.md`.
 ## 2. Motor e modelo
 
 - Motor: [Radiance](https://codeberg.org/StillDeadcode/radiance) 2.9.0, imagem Docker `stilldeadcode/radiance:latest`. A imagem traz o ROCm e os kernels `gfx12-generic`, que funcionam no gfx1200.
-- Modelo principal: `models/qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad` (42,8 GB), do repositório `davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2-MultilingualFix`.
+- Modelo padrão: `models/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad` (42,8 GB), do repositório `davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2`.
+  - Base `OpenUncensored/Qwen4-35B-A3B-Uncensored` (técnica abliterated: remove as recusas).
+  - Não tem a correção multilíngue.
+  - O arquivo foi conferido (tamanho e `rad-info`), mas ainda não foi carregado nem testado.
+- Modelo rápido (opcional): `models/qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad` (42,8 GB), do repositório `davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2-MultilingualFix`.
   - MoE com 35B parâmetros, 256 experts, 8 ativos por token (~3B ativos).
   - Quantização IQ4R-V4 (~4 bits).
   - Drafter DFlash2 para decodificação especulativa.
   - Correção multilíngue: um LoRA na camada de saída que reduz caracteres chineses em respostas em outras línguas.
-- Modelo sem censura: `models/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad` (42,8 GB), do repositório `davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2`.
-  - Base `OpenUncensored/Qwen4-35B-A3B-Uncensored` (técnica abliterated: remove as recusas).
-  - Não tem a correção multilíngue.
-  - O arquivo foi conferido (tamanho e `rad-info`), mas ainda não foi carregado nem testado.
 - O Basalt não roda aqui, porque exige uma GPU NVIDIA Blackwell e CUDA 13.
 
 ## 3. Arquivos desta pasta

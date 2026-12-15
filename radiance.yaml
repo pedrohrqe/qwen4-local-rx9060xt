@@ -1,4 +1,4 @@
-# Qwen4-35B-A3B (IQ4R-V4 + DFlash2 + Multilingual-Fix) no Radiance
+# Qwen4-35B-A3B (Uncensored IQ4R-V4 + DFlash2) no Radiance
 # Máquina: RX 9060 XT 16 GB (gfx1200), 30 GB de RAM, NVMe.
 # Os experts que não cabem na VRAM ficam na RAM (host-pool) e, os frios, no NVMe.
 # A tabela n-gram (19 GiB) é lida do NVMe para poupar RAM.
@@ -19,7 +19,7 @@ memory:
 models:
   qwen4:
     aliases: ["qwen4-agentes"]  # mesmo modelo; o opencode usa este nome com limite de 128K
-    model: /models/qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad
+    model: /models/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad
     tp: 1
     pin: true
     max-num-seqs: 1
@@ -41,3 +41,8 @@ models:
     temp: 1.0
     top-p: 0.95
     top-k: 20
+    # Template de chat do Qwen4 com uma frase em pt-BR no início do raciocínio: o modelo passa a pensar em português.
+    override-chat-template: /templates/qwen4-ptbr.jinja
+    # Limite de raciocínio por nível de esforço (tokens dentro do <think>). No limite, o modelo fecha o
+    # raciocínio e responde. high é o padrão do opencode; xhigh fica sem limite para tarefas difíceis.
+    reasoning-effort-budgets: {low: {max-tokens: 512}, high: {max-tokens: 2048}}

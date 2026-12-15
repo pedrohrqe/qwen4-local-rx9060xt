@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Liga o Qwen4 com o llama.cpp (Linux e macOS). Para com Ctrl+C.
-# Uso: ./start.sh [fast|quality|agents] [contexto] [--images] [opções extras do llama-server]
+# Uso: ./start.sh [uncensored|fast|quality|agents] [contexto] [--images] [opções extras do llama-server]
 #   contexto   número inteiro ou com "k" (32k = 32768). Padrão 262144 (256K).
 #              Menos contexto = mais camadas na GPU = mais velocidade (~36 tok/s com 256K, ~44 com 32K).
 #   fast       UD-Q4_K_XL, 1 agente, 256K de contexto
 #   quality    UD-Q6_K_XL, 1 agente, 256K de contexto
 #   agents     UD-Q4_K_XL, 3 agentes ao mesmo tempo, 256K de contexto somados (compartilhados)
-#   uncensored   Q4_K_M sem censura (OpenUncensored), 1 agente. Não testado.
+#   uncensored   Q4_K_M sem censura (OpenUncensored), 1 agente. Padrão. Não testado.
 #   --images   liga a visão (precisa de ../download-models.sh gguf-images)
 # Variáveis: QWEN4_PORT (padrão 8000)
 #   QWEN4_CPU_MOE  camadas com experts na RAM, não na GPU. Padrão para GPU de 16 GB: 18 (16K) a 28 (256K);
 #                  0 no Mac. GPU de 24 GB: use ~8. GPU de 12 GB: use ~32. Se faltar VRAM, aumente o valor.
 set -euo pipefail
 cd "$(dirname "$0")"
-PROFILE_NAME="${1:-fast}"; [ $# -gt 0 ] && shift
+PROFILE_NAME="${1:-uncensored}"; [ $# -gt 0 ] && shift
 CTX=262144
 if [[ "${1:-}" =~ ^[0-9]+[kK]?$ ]]; then
   CTX="$1"; shift
