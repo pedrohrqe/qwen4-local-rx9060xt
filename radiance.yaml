@@ -43,6 +43,5 @@ models:
     top-k: 20
     # Template de chat do Qwen4 com uma frase em pt-BR no início do raciocínio: o modelo passa a pensar em português.
     override-chat-template: /templates/qwen4-ptbr.jinja
-    # Limite de raciocínio por nível de esforço (tokens dentro do <think>). No limite, o modelo fecha o
-    # raciocínio e responde. high é o padrão do opencode; xhigh fica sem limite para tarefas difíceis.
-    reasoning-effort-budgets: {low: {max-tokens: 512}, high: {max-tokens: 2048}}
+    # Sem reasoning-effort-budgets: o corte forçado do <think> faz o modelo continuar o raciocínio no texto
+    # visível e quebra o formato das chamadas de ferramenta no opencode.
