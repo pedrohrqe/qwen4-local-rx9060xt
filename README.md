@@ -25,24 +25,25 @@ Velocidade de geração (decode) nesta máquina, por script e opção de início
 
 | Comando | Modelo | Imagens | Contexto | Decode (tok/s) |
 |---|---|---|---|---|
-| `./profiles/max-speed-text.sh` | IQ4R | não | 256K | 144 |
-| `./profiles/max-speed-text.sh 128k` | IQ4R | não | 128K | 143 |
-| `./profiles/max-speed-text.sh 64k` | IQ4R | não | 64K | 146 |
-| `./profiles/max-speed-text.sh 32k` | IQ4R | não | 32K | 143 |
-| `./profiles/max-speed-text.sh 16k` | IQ4R | não | 16K | 149 |
-| `./profiles/long-context-512k-text.sh` | IQ4R | não | 512K | 145 |
-| `./profiles/long-context-1m-text.sh` | IQ4R, cache i4r | não | 1M | 120 |
-| `./profiles/images.sh` | IQ4R | sim | 256K | 135 |
-| `./profiles/max-speed-images.sh` | IQ4R | sim | 256K | 135 |
-| `./profiles/web-chat-images.sh` | IQ4R + Open WebUI | sim | 256K | 148 |
-| `./profiles/web-chat-images-voice.sh` | IQ4R + Open WebUI + Whisper | sim | 256K | 152 |
-| `./profiles/max-quality-text.sh` | IQ5R | não | 256K | 109 |
-| `./profiles/max-quality-images.sh` | IQ5R | sim | 256K | 108 |
-| `./profiles/uncensored-max-speed-text.sh` | sem censura | não | 256K | 148 |
-| `./profiles/uncensored-web-chat-images.sh` | sem censura + Open WebUI | sim | 256K | 142 |
-| `./profiles/orchestrator-2-subagents-text.sh` | IQ4R | não | 3 × 128K | 85 por agente, 255 no total |
-| `./profiles/4-agents-text.sh` | IQ4R | não | 4 × 64K | 81 por agente, 325 no total |
-| `./profiles/max-speed-text.sh --low-ram` | IQ4R | não | 256K | 139 |
+| `./profiles/normal/api-text.sh` | IQ4R | não | 256K | 144 |
+| `./profiles/normal/api-text.sh 128k` | IQ4R | não | 128K | 143 |
+| `./profiles/normal/api-text.sh 64k` | IQ4R | não | 64K | 146 |
+| `./profiles/normal/api-text.sh 32k` | IQ4R | não | 32K | 143 |
+| `./profiles/normal/api-text.sh 16k` | IQ4R | não | 16K | 149 |
+| `./profiles/normal/api-text.sh --low-ram` | IQ4R | não | 256K | 139 |
+| `./profiles/normal/api-images.sh` | IQ4R | sim | 256K | 135 |
+| `./profiles/normal/chat.sh` | IQ4R + Open WebUI | sim | 256K | 148 |
+| `./profiles/normal/chat-voice.sh` | IQ4R + Open WebUI + Whisper | sim | 256K | 152 |
+| `./profiles/normal/agents-3.sh` | IQ4R | não | 3 × 128K | 85 por agente, 255 no total |
+| `./profiles/normal/agents-4.sh` | IQ4R | não | 4 × 64K | 81 por agente, 325 no total |
+| `./profiles/normal/context-512k.sh` | IQ4R | não | 512K | 145 |
+| `./profiles/normal/context-1m.sh` | IQ4R, cache i4r | não | 1M | 120 |
+| `./profiles/quality/api-text.sh` | IQ5R | não | 256K | 109 |
+| `./profiles/quality/api-images.sh` | IQ5R | sim | 256K | 108 |
+| `./profiles/quality/chat.sh` | IQ5R + Open WebUI | sim | 256K | não medido |
+| `./profiles/quality/chat-voice.sh` | IQ5R + Open WebUI + Whisper | sim | 256K | não medido |
+| `./profiles/quality/agents-3.sh` | IQ5R | não | 3 × 128K | não medido |
+| `./profiles/quality/agents-4.sh` | IQ5R | não | 4 × 64K | não medido |
 
 ### llama.cpp (Vulkan, a mesma placa)
 
@@ -146,7 +147,7 @@ Para fazer os passos à mão (Linux + AMD RDNA4):
 git clone https://github.com/pedrohrqe/qwen4-local-rx9060xt.git
 cd qwen4-local-rx9060xt
 ./download-models.sh uncensored
-./profiles/max-speed-text.sh
+./profiles/normal/api-text.sh
 ./benchmark.sh
 ```
 
@@ -157,27 +158,31 @@ cd qwen4-local-rx9060xt
 
 ## Perfis
 
-Rode um script por vez. Cada script troca o perfil anterior. As velocidades estão na seção "Resultados".
+Os perfis ficam em duas pastas, com os mesmos nomes de script. Rode um script por vez. Cada script troca o perfil anterior. As velocidades estão na seção "Resultados".
 
-| Script | Modelo | Imagens | Contexto | Uso |
+| Pasta | Modelo | Velocidade | RAM livre | Download |
 |---|---|---|---|---|
-| `profiles/max-speed-text.sh` | IQ4R | não | 256K | API: opencode, Claude Code |
-| `profiles/images.sh` | IQ4R | sim | 256K | API com imagens |
-| `profiles/max-speed-images.sh` | IQ4R | sim | 256K | API com imagens, velocidade máxima |
-| `profiles/max-quality-text.sh` | IQ5R | não | 256K | API, mais fiel ao modelo original |
-| `profiles/max-quality-images.sh` | IQ5R | sim | 256K | API com imagens, mais fiel |
-| `profiles/orchestrator-2-subagents-text.sh` | IQ4R | não | 3 × 128K | 3 agentes ao mesmo tempo |
-| `profiles/4-agents-text.sh` | IQ4R | não | 4 × 64K | 4 agentes ao mesmo tempo |
-| `profiles/long-context-512k-text.sh` | IQ4R | não | 512K | Documentos longos |
-| `profiles/long-context-1m-text.sh` | IQ4R, cache i4r | não | 1M | Documentos muito longos. Precisa de ~17 GB de RAM livre. |
-| `profiles/web-chat-images.sh` | IQ4R + Open WebUI | sim | 256K | Chat no navegador |
-| `profiles/web-chat-images-voice.sh` | IQ4R + Open WebUI + Whisper | sim | 256K | Chat no navegador com voz |
-| `profiles/uncensored-max-speed-text.sh` | sem censura | não | 256K | API |
-| `profiles/uncensored-web-chat-images.sh` | sem censura + Open WebUI | sim | 256K | Chat no navegador |
+| `profiles/normal/` | IQ4R sem censura (~4 bits) | ~145 tok/s | ~16 GB | `./download-models.sh uncensored` |
+| `profiles/quality/` | IQ5R (~5 bits), mais fiel ao modelo original | ~109 tok/s | ~19 a 21 GB | `./download-models.sh quality` |
 
-Todos os scripts aceitam o contexto no fim: `./profiles/max-speed-text.sh 64k`. Use de 4096 a 1048576 tokens (ou `4k` a `1024k`). Com menos contexto, mais experts ficam na VRAM, e o servidor usa menos RAM.
+O modelo IQ5R não é a versão sem censura.
 
-O modelo padrão é o sem censura (`uncensored`). Se ele não está em `models/` e o modelo `fast` está, os perfis normais usam o modelo `fast`.
+| Script | Imagens | Contexto | Uso | `normal/` | `quality/` |
+|---|---|---|---|---|---|
+| `api-text.sh` | não | 256K | API: opencode, Claude Code | sim | sim |
+| `api-images.sh` | sim | 256K | API com imagens | sim | sim |
+| `chat.sh` | sim | 256K | Chat no navegador (Open WebUI) | sim | sim |
+| `chat-voice.sh` | sim | 256K | Chat no navegador com voz (Whisper) | sim | sim |
+| `agents-3.sh` | não | 3 × 128K | Orquestrador + 2 subagentes. No opencode, use `radiance/qwen4-agentes`. | sim | sim |
+| `agents-4.sh` | não | 4 × 64K | 4 agentes ao mesmo tempo | sim | sim |
+| `context-512k.sh` | não | 512K | Documentos longos | sim | não |
+| `context-1m.sh` | não | 1M, cache i4r | Documentos muito longos. Precisa de ~17 GB de RAM livre. | sim | não |
+
+Exemplos: `./profiles/normal/api-text.sh` e `./profiles/quality/api-text.sh`.
+
+Todos os scripts aceitam o contexto no fim: `./profiles/normal/api-text.sh 64k`. Use de 4096 a 1048576 tokens (ou `4k` a `1024k`). Com menos contexto, mais experts ficam na VRAM, e o servidor usa menos RAM.
+
+O modelo padrão é o sem censura (`uncensored`). Se ele não está em `models/` e o modelo `fast` está, os perfis de `profiles/normal/` usam o modelo `fast`.
 
 Acima de 512K no total, o `start.sh` troca o cache de contexto de i8 para i4r (4 bits), para o contexto caber na VRAM.
 
@@ -218,7 +223,7 @@ O `start.sh` mede a RAM disponível antes de ligar o modelo e ajusta a configura
 | ~8 GB | 6 GiB de experts no NVMe | ~7 tok/s |
 | menos de ~6 GB | O script para e pede para fechar programas | — |
 
-- Para limitar a RAM do modelo, use `QWEN4_RAM_MIB=12000 ./profiles/<perfil>.sh`.
+- Para limitar a RAM do modelo, use `QWEN4_RAM_MIB=12000 ./profiles/<pasta>/<perfil>.sh`.
 - Se você passa `--context N`, o script não reduz o contexto.
 
 ## Windows + AMD RDNA4 (Brilliance)

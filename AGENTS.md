@@ -75,7 +75,7 @@ O modelo padrão é o sem censura. Use a versão rápida (`fast`) somente se o u
 2. Confira a GPU: `ls /dev/kfd /dev/dri/renderD128`. Os dois arquivos devem existir.
 3. Confira as ferramentas: `command -v curl jq`. As duas devem existir.
 4. Baixe o modelo (~43 GB) para `models/`: `./download-models.sh uncensored`. Para a versão rápida, use `./download-models.sh fast`.
-5. Ligue o servidor: `./profiles/max-speed-text.sh`. O modelo padrão é o sem censura. Se ele não foi baixado, o script usa o modelo `fast`. A primeira vez demora alguns minutos.
+5. Ligue o servidor: `./profiles/normal/api-text.sh`. O modelo padrão é o sem censura. Se ele não foi baixado, o script usa o modelo `fast`. A primeira vez demora alguns minutos. Para mais qualidade, baixe o modelo com `./download-models.sh quality` e use `./profiles/quality/api-text.sh`.
 6. Vá para "Verificação".
 
 Outros perfis estão na seção "Perfis" do `README.md`. Para parar tudo: `./stop-all.sh`.

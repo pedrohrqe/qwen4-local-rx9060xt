@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Inicia o Radiance (Qwen4) e, se pedido, o Open WebUI.
-# Os scripts profiles/*.sh chamam este arquivo com um perfil pronto.
+# Os scripts profiles/normal/*.sh e profiles/quality/*.sh chamam este arquivo com um perfil pronto.
 #
 # Opções:
 #   --api            só a API (sem Open WebUI)

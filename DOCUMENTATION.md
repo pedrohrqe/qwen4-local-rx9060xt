@@ -33,7 +33,8 @@ O uso diário está no `README.md`.
 | Arquivo | Função |
 |---|---|
 | `radiance.yaml` | Configuração base do servidor |
-| `profiles/*.sh` | Um script para cada perfil. A tabela está no `README.md`. |
+| `profiles/normal/*.sh` | Perfis com o modelo IQ4R sem censura (rápido). A tabela está no `README.md`. |
+| `profiles/quality/*.sh` | Perfis com o modelo IQ5R (mais qualidade). A tabela está no `README.md`. |
 | `start.sh` | Script base. Gera `cache/profile.yaml` e sobe os contêineres. Opções: `--api`, `--no-images`, `--audio`, `--uncensored`, `--context N`, `--parallel N`, `--quality`, `--low-ram` |
 | `stop-all.sh` | Para os dois contêineres e libera a RAM e a VRAM |
 | `status.sh` | Mostra o perfil em uso e o uso de memória |
@@ -164,7 +165,7 @@ Os pesos ficaram em IQ4R-V4. Uma quantização maior (IQ5R ou IQ6R) não cabe se
 
 - As versões "abliterated", "obliterated" e "uncensored" removem as recusas. Elas não melhoram o código e podem perder um pouco de qualidade.
 - Para programar, use o modelo principal.
-- Radiance: [qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad](https://huggingface.co/davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2/resolve/main/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad) (42,8 GB). Baixe com `./download-models.sh uncensored` e ligue com `./profiles/uncensored-max-speed-text.sh`.
+- Radiance: [qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad](https://huggingface.co/davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2/resolve/main/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad) (42,8 GB). Baixe com `./download-models.sh uncensored` e ligue com `./profiles/normal/api-text.sh`.
 - llama.cpp: [Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf) (36 GB) e a cabeça MTP [mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf) (1,3 GB). Baixe com `./download-models.sh gguf-uncensored` e ligue com `./llamacpp/start.sh uncensored`. Este perfil não foi testado.
 - Os links diretos da versão normal estão na seção "Modelos" do `README.md`.
 
@@ -189,7 +190,7 @@ O `start.sh` mede a RAM disponível antes de ligar o modelo e ajusta a configura
 | menos de ~6 GB | O script para e pede para fechar programas | — |
 
 - Para forçar o modo de pouca RAM, use `--low-ram`.
-- Para limitar a RAM do modelo, use `QWEN4_RAM_MIB=12000 ./profiles/<perfil>.sh`.
+- Para limitar a RAM do modelo, use `QWEN4_RAM_MIB=12000 ./profiles/<pasta>/<perfil>.sh`.
 - Se você passar `--context N`, o script não reduz o contexto.
 - O pool de experts agora usa ~9,6 GB (só texto) ou ~11 GB (com imagens), contra ~16 GB antes. A velocidade não mudou.
 
@@ -197,8 +198,8 @@ O `start.sh` mede a RAM disponível antes de ligar o modelo e ajusta a configura
 
 ### Vários agentes ao mesmo tempo
 
-- `profiles/4-agents-text.sh`: 4 agentes com 64K de contexto cada.
-- `profiles/orchestrator-2-subagents-text.sh`: orquestrador + 2 subagentes com 128K de contexto cada (ver abaixo).
+- `profiles/normal/agents-4.sh`: 4 agentes com 64K de contexto cada.
+- `profiles/normal/agents-3.sh`: orquestrador + 2 subagentes com 128K de contexto cada (ver abaixo).
 - A opção `--parallel N` divide os 256K de contexto entre N agentes. Assim, o cache de contexto na VRAM fica igual e os experts não vão para o disco.
 - Se um agente passa do contexto dele, o servidor recusa o pedido. No opencode, configure o limite de contexto igual ao do perfil (65536 ou 87040).
 
@@ -212,7 +213,7 @@ A opção `checkpoint-draft-window: true` guarda a janela do drafter no cache. S
 
 ### Orquestrador + 2 subagentes (perfil recomendado para o opencode)
 
-1. Rode `./profiles/orchestrator-2-subagents-text.sh`.
+1. Rode `./profiles/normal/agents-3.sh`.
 2. No opencode, escolha o modelo `radiance/qwen4-agentes`. Ele tem o limite de 128K, igual ao do servidor. Os subagentes usam o mesmo modelo.
 
 Teste com o orquestrador com ~87K tokens de contexto e 2 subagentes com ~20K cada, os três ao mesmo tempo:
@@ -229,7 +230,7 @@ Teste com o orquestrador com ~87K tokens de contexto e 2 subagentes com ~20K cad
 
 ### Qualidade máxima com um agente
 
-- `profiles/max-quality-text.sh` e `profiles/max-quality-images.sh` usam o modelo IQ5R-V4 (StillDeadcode, ~5 bits, 44 GiB).
+- `profiles/quality/api-text.sh` e `profiles/quality/api-images.sh` usam o modelo IQ5R-V4 (StillDeadcode, ~5 bits, 44 GiB).
 - Pelos dados do autor, o desvio em relação ao modelo original (KL) cai de 0,0216 (IQ4R) para 0,0150 (IQ5R). Isso mede a fidelidade ao modelo BF16, não a nota em tarefas.
 - Medido: ~111 tok/s com contexto curto, 101–128 tok/s com 215K de contexto. O teste needle passou. Não apareceram caracteres chineses em PT-BR, mesmo sem a correção multilíngue.
 - RAM: o pool de experts usa ~13,4 GiB (só texto), contra ~9,6 GiB do IQ4R. Com pouca RAM, o `start.sh` reduz o contexto, como nos outros perfis.
