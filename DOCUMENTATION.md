@@ -16,7 +16,7 @@ O uso diário está no `README.md`.
 
 ## 2. Motor e modelo
 
-- Motor: [Radiance](https://codeberg.org/StillDeadcode/radiance) 2.9.0, imagem Docker `stilldeadcode/radiance:latest`. A imagem traz o ROCm e os kernels `gfx12-generic`, que funcionam no gfx1200.
+- Motor: [Radiance](https://codeberg.org/StillDeadcode/radiance) 2.10.0, imagem Docker `stilldeadcode/radiance:2.10.0`, fixada no `start.sh`. A 2.10.1 não carrega os experts IQR trellis deste modelo (PR #1338 do Radiance). Contra a 2.9.0, o prefill de ~215K tokens subiu de ~4.180 para ~4.900 tok/s, e o decode caiu ~1% (153,6 para 151,9 tok/s, `temperature: 0`, 32 medições por versão). A imagem traz o ROCm e os kernels `gfx12-generic`, que funcionam no gfx1200.
 - Modelo padrão: `models/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad` (42,8 GB), do repositório `davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2`.
   - Base `OpenUncensored/Qwen4-35B-A3B-Uncensored` (técnica abliterated: remove as recusas).
   - Não tem a correção multilíngue.

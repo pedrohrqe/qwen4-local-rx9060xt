@@ -22,6 +22,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DIR="$PWD"
 NET=qwen4-local
+# Versão fixa: a 2.10.1 (latest em 2026-12-16) não carrega experts IQR trellis (IQ4R, IQ5R). Veja o PR #1338 do Radiance.
+# Para voltar à anterior: RADIANCE_IMAGE=stilldeadcode/radiance:2.9.0 ./profiles/normal/api-text.sh
+RADIANCE_IMAGE="${RADIANCE_IMAGE:-stilldeadcode/radiance:2.10.0}"
 
 EXTRA=0; SEQS=1; CTX_SET=0; LOW_RAM=0; API_ONLY=0; IMAGES=1; CTX=262144; AUDIO=0; MODEL=qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad; VARIANT=uncensored
 # Aceita 32768, 32k ou 32K. Arredonda para baixo, para um múltiplo de 1024.
@@ -149,7 +152,7 @@ else
     -v "$DIR/cache/profile.yaml:/config/radiance.yaml:ro" \
     -v "$DIR/cache:/cache" -e XDG_CACHE_HOME=/cache \
     -p 127.0.0.1:8000:8000 \
-    stilldeadcode/radiance:latest --config /config/radiance.yaml > /dev/null
+    "$RADIANCE_IMAGE" --config /config/radiance.yaml > /dev/null
 
   echo -n "Carregando o modelo"
   for _ in $(seq 1 180); do

@@ -141,7 +141,7 @@ if [ "$ENGINE" = 1 ]; then
   CTX=$(ask_context "$CTX_DEFAULT")
 
   say "Baixando as imagens do Docker (só na primeira vez)"
-  docker pull -q stilldeadcode/radiance:latest
+  docker pull -q stilldeadcode/radiance:2.10.0  # a mesma versão do start.sh
   [ "$WEB_UI" = 1 ] && docker pull -q ghcr.io/open-webui/open-webui:main
   say "Baixando o modelo (pode demorar; se parar, rode de novo e ele continua)"
   ./download-models.sh "$MODEL"
