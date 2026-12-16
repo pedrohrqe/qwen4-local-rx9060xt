@@ -1,0 +1,24 @@
+{
+ "match": "uncensored img=0 ctx=262144 seqs=1 kv=i8",
+ "label": "t0001",
+ "image": "qwen4-radiance-local:67f762317d82",
+ "model": {},
+ "memory": {},
+ "env": {},
+ "mounts": [],
+ "pool_extra_mib": 0,
+ "engine": "local",
+ "patches": [],
+ "applied": [
+  "engine-local"
+ ],
+ "targets": "gfx12-generic",
+ "history": [
+  {
+   "label": "t0001",
+   "id": "engine-local",
+   "gain": 0.0068,
+   "time": "2026-12-16 18:33:31"
+  }
+ ]
+}
