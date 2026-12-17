@@ -121,7 +121,7 @@ if [ "$ENGINE" = 1 ]; then
     "Sem censura (padrão, 42,8 GB, ~140 tok/s): remove as recusas do modelo" \
     "Normal, rápida (42,8 GB, ~140 tok/s)" \
     "Normal, qualidade máxima (47,5 GB, ~111 tok/s, precisa de mais RAM)" \
-    "Swift (42,8 GB): pensa menos e responde antes, melhor em código e agentes")
+    "Swift sem censura (51 GB, ~24 GB de RAM livre): pensa menos, melhor em código e agentes")
   case "$VERSION" in 1) MODEL=uncensored ;; 2) MODEL=fast ;; 3) MODEL=quality ;; 4) MODEL=swift ;; esac
   OPTS="--model $MODEL"
 

@@ -172,11 +172,11 @@ No fim, o script mostra o comando para repetir a escolha sem as perguntas. Cada 
 | Modelo | Opção | Velocidade | RAM livre | Download |
 |---|---|---|---|---|
 | IQ4R sem censura (padrão) | `--model uncensored` | ~145 tok/s | ~16 GB | `./download-models.sh uncensored` |
-| Swift-Qwen4 IQ4R: pensa menos, melhor em código e agentes | `--model swift` ou `--swift` | ~150 tok/s (só texto) | ~16 GB | `./download-models.sh swift` |
+| Swift-Qwen4 IQ6R sem censura: pensa menos, melhor em código e agentes | `--model swift` ou `--swift` | ~85 a 103 tok/s (só texto) | ~24 GB | `./download-models.sh swift` |
 | IQ4R original, com correção multilíngue | `--model fast` ou `--fast` | ~145 tok/s | ~16 GB | `./download-models.sh fast` |
 | IQ5R (~5 bits), mais fiel ao modelo original | `--model quality` ou `--quality` | ~109 tok/s | ~19 a 21 GB | `./download-models.sh quality` |
 
-O IQ5R e o Swift não são versões sem censura. O menu mostra os modelos que faltam baixar.
+O IQ5R não é uma versão sem censura. O menu mostra os modelos que faltam baixar.
 
 Comandos diretos, sem as perguntas:
 
@@ -212,6 +212,7 @@ Opções do `start.sh`:
 | `--context N` ou `N` | Contexto máximo em tokens: 4096 a 1048576, ou com `k` (`64k`). Padrão 262144. |
 | `--parallel N` | N pedidos ao mesmo tempo. Sem `--context`, os 256K são divididos entre eles. Com `--context`, o valor é o de cada agente. |
 | `--swift`, `--fast`, `--quality`, `--uncensored` | Atalhos de `--model` |
+| `--opencast` | Liga o plugin OpenCAST (arquivos em `models/ocast/`). A porta 8081 gera 3 respostas e escolhe a melhor: 6/6 contra 4/6 em 6 problemas de código, mas ~10x mais lento. No opencode: `radiance-ttc/qwen4` |
 | `--audio` | Open WebUI com transcrição do microfone (Whisper `small`, CPU) |
 | `--low-ram` | Força o modo de pouca RAM |
 

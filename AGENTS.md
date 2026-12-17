@@ -64,7 +64,7 @@ Use o script `download-models`. Se o script falha, baixe o arquivo pelo link dir
 |---|---|---|---|
 | Radiance ou Brilliance | Normal | `fast` | https://huggingface.co/davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2-MultilingualFix/resolve/main/qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad |
 | Radiance ou Brilliance | Sem censura (padrão) | `uncensored` | https://huggingface.co/davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2/resolve/main/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad |
-| Radiance ou Brilliance | Swift (pensa menos, melhor em código) | `swift` | https://huggingface.co/davetha/Swift-Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2/resolve/main/swift-qwen4-35b-a3b-iq4r-v4-df2.rad |
+| Radiance ou Brilliance | Swift sem censura, IQ6R (pensa menos, melhor em código) | `swift` | https://huggingface.co/davetha/Swift-Qwen4-35B-A3B-Uncensored-Radiance-IQ6R-V4-DFlash2/resolve/main/swift-qwen4-35b-a3b-uncensored-iq6r-v4-df2.rad |
 | llama.cpp | Normal | `gguf-fast` | https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf e https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf (salve em `models/UD-Q4_K_XL/`) |
 | llama.cpp | Sem censura | `gguf-uncensored` | https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf e https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf |
 

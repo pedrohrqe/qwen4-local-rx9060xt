@@ -7,7 +7,7 @@
 #     fast            IQ4R-V4 + DFlash2 + correção multilíngue   ~43 GB
 #     quality         IQ5R-V4 + DFlash2                          ~48 GB
 #     uncensored      IQ4R-V4 + DFlash2, sem censura             ~43 GB
-#     swift           Swift-Qwen4 IQ4R-V4 + DFlash2 (menos raciocínio) ~43 GB
+#     swift           Swift-Qwen4 IQ6R-V4 + DFlash2, sem censura (menos raciocínio) ~51 GB
 #   llama.cpp (outras GPUs):
 #     gguf-fast       UD-Q4_K_XL                                 ~36 GB
 #     gguf-quality    UD-Q6_K_XL                                 ~52 GB
@@ -38,7 +38,7 @@ foreach ($m in $args) {
     'fast'         { Save-Model 'davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2-MultilingualFix' 'qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad' }
     'quality'      { Save-Model 'StillDeadcode/qwen4-35b-a3b-iqr-v4' 'qwen4-35b-a3b-iq5r-v4-df2.rad' }
     'uncensored'    { Save-Model 'davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2' 'qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad' }
-    'swift'        { Save-Model 'davetha/Swift-Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2' 'swift-qwen4-35b-a3b-iq4r-v4-df2.rad' }
+    'swift'        { Save-Model 'davetha/Swift-Qwen4-35B-A3B-Uncensored-Radiance-IQ6R-V4-DFlash2' 'swift-qwen4-35b-a3b-uncensored-iq6r-v4-df2.rad' }
     'gguf-fast'    { Gguf 'UD-Q4_K_XL' }
     'gguf-quality' { Gguf 'UD-Q6_K_XL' }
     'gguf-uncensored' {

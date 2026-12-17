@@ -7,8 +7,9 @@
 #   --menu           faz as perguntas, mesmo com outras opções
 #   --webui          chat no navegador (Open WebUI) sem as perguntas
 #   --model M        modelo: uncensored (padrão), swift, fast ou quality
-#   --swift          o mesmo que --model swift: pensa menos e responde antes, melhor em código e agentes
+#   --swift          o mesmo que --model swift: Swift IQ6R sem censura, pensa menos, melhor em código e agentes
 #   --fast           o mesmo que --model fast: original com correção multilíngue
+#   --opencast       liga o plugin OpenCAST; a porta 8081 gera 3 respostas e escolhe a melhor (~10x mais lento)
 #   --api            só a API (sem Open WebUI)
 #   --no-images      só texto: a torre de visão fica fora da VRAM e os experts ganham ~0,85 GiB
 #   N ou --context N   contexto máximo em tokens: 4096 a 1048576 (1M), ou com "k" (32k = 32768).
@@ -27,6 +28,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 DIR="$PWD"
+# Aberto por um atalho (sem um shell como pai), o terminal fecha quando o script acaba.
+# A pausa deixa ler o endereço da API ou o erro.
+if [ -t 0 ] && [ -t 1 ]; then
+  case "$(ps -o comm= -p "$PPID" 2>/dev/null)" in
+    bash|zsh|fish|sh|dash|claude) ;;
+    *) trap 'c=$?; echo; [ "$c" = 0 ] || echo "O script parou com erro (código $c)."; read -rp "Pressione Enter para fechar esta janela. " _ || true; exit "$c"' EXIT ;;
+  esac
+fi
 NET=qwen4-local
 # Variáveis opcionais:
 #   QWEN4_NAME    nome do contêiner (padrão qwen4-radiance)
@@ -39,12 +48,12 @@ OUT="${QWEN4_OUT:-cache}"
 # Para voltar à anterior: RADIANCE_IMAGE=stilldeadcode/radiance:2.9.0 ./start.sh --api --no-images
 RADIANCE_IMAGE="${RADIANCE_IMAGE:-stilldeadcode/radiance:2.10.0}"
 
-EXTRA=0; SEQS=1; CTX_SET=0; LOW_RAM=0; API_ONLY=0; IMAGES=1; CTX=262144; AUDIO=0; MODEL=qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad; VARIANT=uncensored
+OPENCAST=0; EXTRA=0; SEQS=1; CTX_SET=0; LOW_RAM=0; API_ONLY=0; IMAGES=1; CTX=262144; AUDIO=0; MODEL=qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad; VARIANT=uncensored
 # Arquivo de cada modelo em models/.
 model_file() {
   case "$1" in
     uncensored) echo qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad ;;
-    swift)      echo swift-qwen4-35b-a3b-iq4r-v4-df2.rad ;;
+    swift)      echo swift-qwen4-35b-a3b-uncensored-iq6r-v4-df2.rad ;;
     fast)       echo qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad ;;
     quality)    echo qwen4-35b-a3b-iq5r-v4-df2.rad ;;
     *) echo "Modelo desconhecido: $1 (use uncensored, swift, fast ou quality)" >&2; return 1 ;;
@@ -58,6 +67,7 @@ set_model() {
   case "$1" in
     fast) VARIANT=original ;;
     quality) EXTRA=3800 ;;  # experts IQ5R maiores: ~3,7 GB a mais de RAM
+    swift) EXTRA=7800 ;;    # experts IQ6R maiores: ~7,6 GB a mais de RAM (medido)
   esac
 }
 
@@ -88,7 +98,7 @@ menu() {
   else
     ask "Qual modelo?" 1 \
       "Sem censura$(missing_tag uncensored)" \
-      "Swift: pensa menos e responde antes, melhor em código e agentes$(missing_tag swift)" \
+      "Swift sem censura (IQ6R): pensa menos, melhor em código e agentes, ~7 GB a mais de RAM$(missing_tag swift)" \
       "Original, com correção multilíngue (fast)$(missing_tag fast)"
     m=$(echo uncensored swift fast | cut -d' ' -f"$OPT")
   fi
@@ -118,9 +128,7 @@ menu() {
 
   if [ "$agents" = 1 ]; then
     ask "Qual contexto máximo? Com menos contexto, o servidor usa menos RAM." 1 \
-      "256K" "128K" "64K" "32K" \
-      "512K, para documentos longos" \
-      "1M, cache i4r (precisa de ~17 GB de RAM livre)"
+      "256K" "128K" "64K" "32K" "512K, para documentos longos" "1M, cache i4r (precisa de ~17 GB de RAM livre)"
     case "$OPT" in 2) ARGS+=(128k) ;; 3) ARGS+=(64k) ;; 4) ARGS+=(32k) ;; 5) ARGS+=(512k) ;; 6) ARGS+=(1024k) ;; esac
   fi
   echo; echo "Para repetir sem as perguntas: ./start.sh ${ARGS[*]}"; echo
@@ -151,6 +159,7 @@ while [ $# -gt 0 ]; do
     --swift) set_model swift ;;
     --fast) set_model fast ;;
     --low-ram) LOW_RAM=1 ;;
+    --opencast) OPENCAST=1 ;;
     --parallel) SEQS="$2"; shift ;;
     --quality) set_model quality ;;
     *) echo "Opção desconhecida: $1"; exit 2 ;;
@@ -171,8 +180,10 @@ fi
 # Gera a configuração do perfil a partir do radiance.yaml.
 # Cache de contexto: i8 (~10,7 KiB por token) até 512K no total; acima disso, i4r (~5,4 KiB por token),
 # para 1M de contexto caber na VRAM. O i4r perde um pouco mais de precisão no contexto longo.
-KVDT=i8; KVKIB=11
-[ $(( SEQS * CTX )) -gt 524288 ] && { KVDT=i4r; KVKIB=6; }
+BASE=radiance.yaml; KVDT=i8; KVKIB=11; KVBASE=11  # KVBASE: KiB por token em i8, usado no pool base
+if [ $(( SEQS * CTX )) -gt 524288 ]; then
+  KVDT=i4r; KVKIB=6
+fi
 PATCHES=4096; [ "$IMAGES" = 0 ] && PATCHES=0
 mkdir -p "$OUT"
 sed -e "s|/models/[^ ]*\.rad|/models/$MODEL|" \
@@ -181,8 +192,8 @@ sed -e "s|/models/[^ ]*\.rad|/models/$MODEL|" \
     -e "s|^\( *max-num-seqs:\) *[0-9]*|\1 $SEQS|" \
     -e "s|^\( *kv-cache-dtype:\) *[a-z0-9]*|\1 $KVDT|" \
     -e "s|aliases: \[\"qwen4-agentes\"\]|aliases: [\"qwen4-agentes\", \"qwen4-$VARIANT\"]|" \
-    radiance.yaml > "$OUT/profile.base.yaml"
-PROFILE="$VARIANT img=$IMAGES ctx=$CTX seqs=$SEQS kv=$KVDT"
+    "$BASE" > "$OUT/profile.base.yaml"
+PROFILE="$VARIANT img=$IMAGES ctx=$CTX seqs=$SEQS kv=$KVDT ocast=$OPENCAST"
 
 
 docker network inspect "$NET" > /dev/null 2>&1 || docker network create "$NET" > /dev/null
@@ -203,7 +214,7 @@ else
   # O pool base vale para 256K em i8. O cache que passa disso tira experts da VRAM e aumenta o pool;
   # o cache menor libera VRAM: mais experts ficam na placa e o pool diminui.
   KVTOT=$(( SEQS * CTX ))
-  NEED=$(( NEED + (KVTOT * KVKIB - 262144 * 11) / 1024 ))
+  NEED=$(( NEED + (KVTOT * KVKIB - 262144 * KVBASE) / 1024 ))
   MARGIN=1536                           # o Radiance vê ~0,7 GB a menos que o MemAvailable, e a RAM oscila
   HEADROOM=1536                         # RAM que o Radiance deixa livre para o sistema
   AVAIL=$(awk '/MemAvailable/ {printf "%d", $2/1024}' /proc/meminfo)
@@ -231,13 +242,25 @@ else
       -e "s|^\( *checkpoint-slots:\) *[0-9]*|\1 $SLOTS|" \
       "$OUT/profile.base.yaml" > "$OUT/profile.yaml"
 
+  # OpenCAST: plugin e vetores em models/ocast/. Medido: 6/6 problemas pela porta 8081, contra 4/6 sem ele.
+  OCARGS=()
+  if [ "$OPENCAST" = 1 ]; then
+    [ -f models/ocast/opencast.so ] && [ -f models/ocast/control-vector.ocast ] || { echo "Faltam os arquivos em models/ocast/." >&2; exit 1; }
+    sed -i -e "s|^server:|server:\n  kernels: opencast,libr4d,spechub,libavx,libgeneric,libref,glm,libr3d,libhalo|" \
+      -e "s|^models:|plugin-options:\n  opencast:\n    bundle: /ocast/control-vector.ocast\n    profile: quality\n    ttc-port: 8081\n    ttc-host: 0.0.0.0\n    backend: 127.0.0.1:8000\n\nmodels:|" \
+      -e "s|^\(    model: /models/.*\)|\1\n    control-vector: on\n    control-vector-file: /ocast/control-vector.shim.gguf|" \
+      "$OUT/profile.yaml"
+    OCARGS=(-v "$DIR/models/ocast:/ocast:ro" -v "$DIR/models/ocast/opencast.so:/opt/radiance/share/radiance/kernels/opencast.so:ro" -p "127.0.0.1:8081:8081")
+  fi
+
   DISK=0
   if [ "$POOL" -lt "$NEED" ]; then
     # Contexto menor = KV menor na VRAM = mais experts na VRAM e menos na RAM.
     # O KV i8 custa ~11 KiB por token: 128K libera ~1.400 MiB, 64K ~2.100 MiB, 32K ~2.450 MiB.
     DEF=$(( NEED - POOL )); NEWCTX=32768
-    if [ "$DEF" -le 1300 ]; then NEWCTX=131072; elif [ "$DEF" -le 2000 ]; then NEWCTX=65536; fi
-    [ "$DEF" -gt 2350 ] && DISK=$(( DEF - 2350 ))
+    F128=1300; F64=2000; F32=2350
+    if [ "$DEF" -le "$F128" ]; then NEWCTX=131072; elif [ "$DEF" -le "$F64" ]; then NEWCTX=65536; fi
+    [ "$DEF" -gt "$F32" ] && DISK=$(( DEF - F32 ))
     if [ "$CTX_SET" = 0 ] && [ "$NEWCTX" -lt "$CTX" ]; then
       CTX=$NEWCTX
       sed -i "s|^\( *max-model-len:\) *[0-9]*|\1 $CTX|" "$OUT/profile.yaml"
@@ -261,7 +284,7 @@ else
     -v "$DIR/templates:/templates:ro" \
     -v "$(cd "$OUT" && pwd)/profile.yaml:/config/radiance.yaml:ro" \
     -v "$DIR/cache:/cache" -e XDG_CACHE_HOME=/cache \
-    -p "127.0.0.1:$PORT:8000" \
+    -p "127.0.0.1:$PORT:8000" "${OCARGS[@]}" \
     "$RADIANCE_IMAGE" --config /config/radiance.yaml > /dev/null
 
   echo -n "Carregando o modelo"
