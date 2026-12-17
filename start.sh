@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # Inicia o Radiance (Qwen4) e, se pedido, o Open WebUI.
-# Os scripts profiles/normal/*.sh e profiles/quality/*.sh chamam este arquivo com um perfil pronto.
+# Sem opções, num terminal, o script faz perguntas (modelo, uso, imagens, agentes, contexto)
+# e mostra o comando para repetir a escolha sem as perguntas.
 #
 # Opções:
+#   --menu           faz as perguntas, mesmo com outras opções
+#   --webui          chat no navegador (Open WebUI) sem as perguntas
+#   --model M        modelo: uncensored (padrão), swift, fast ou quality
+#   --swift          o mesmo que --model swift: pensa menos e responde antes, melhor em código e agentes
+#   --fast           o mesmo que --model fast: original com correção multilíngue
 #   --api            só a API (sem Open WebUI)
 #   --no-images      só texto: a torre de visão fica fora da VRAM e os experts ganham ~0,85 GiB
 #   N ou --context N   contexto máximo em tokens: 4096 a 1048576 (1M), ou com "k" (32k = 32768).
@@ -22,11 +28,109 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DIR="$PWD"
 NET=qwen4-local
+# Variáveis opcionais:
+#   QWEN4_NAME    nome do contêiner (padrão qwen4-radiance)
+#   QWEN4_PORT    porta da API em 127.0.0.1 (padrão 8000)
+#   QWEN4_OUT     pasta do profile.yaml gerado (padrão cache/)
+NAME="${QWEN4_NAME:-qwen4-radiance}"
+PORT="${QWEN4_PORT:-8000}"
+OUT="${QWEN4_OUT:-cache}"
 # Versão fixa: a 2.10.1 (latest em 2026-12-16) não carrega experts IQR trellis (IQ4R, IQ5R). Veja o PR #1338 do Radiance.
-# Para voltar à anterior: RADIANCE_IMAGE=stilldeadcode/radiance:2.9.0 ./profiles/normal/api-text.sh
+# Para voltar à anterior: RADIANCE_IMAGE=stilldeadcode/radiance:2.9.0 ./start.sh --api --no-images
 RADIANCE_IMAGE="${RADIANCE_IMAGE:-stilldeadcode/radiance:2.10.0}"
 
 EXTRA=0; SEQS=1; CTX_SET=0; LOW_RAM=0; API_ONLY=0; IMAGES=1; CTX=262144; AUDIO=0; MODEL=qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad; VARIANT=uncensored
+# Arquivo de cada modelo em models/.
+model_file() {
+  case "$1" in
+    uncensored) echo qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad ;;
+    swift)      echo swift-qwen4-35b-a3b-iq4r-v4-df2.rad ;;
+    fast)       echo qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad ;;
+    quality)    echo qwen4-35b-a3b-iq5r-v4-df2.rad ;;
+    *) echo "Modelo desconhecido: $1 (use uncensored, swift, fast ou quality)" >&2; return 1 ;;
+  esac
+}
+# Um download que não terminou deixa o arquivo .partial.
+has_model() { local f; f=$(model_file "$1") && [ -f "models/$f" ] && [ ! -f "models/$f.partial" ]; }
+set_model() {
+  MODEL=$(model_file "$1") || exit 2
+  VARIANT="$1"; EXTRA=0
+  case "$1" in
+    fast) VARIANT=original ;;
+    quality) EXTRA=3800 ;;  # experts IQ5R maiores: ~3,7 GB a mais de RAM
+  esac
+}
+
+# Perguntas numeradas. $1 = pergunta, $2 = opção padrão, depois as opções. A resposta fica em OPT.
+ask() {
+  local q="$1" def="$2" i=1 o; shift 2
+  echo; echo "$q"
+  for o in "$@"; do echo "  $i) $o"; i=$((i + 1)); done
+  while :; do
+    read -rp "Escolha [$def]: " OPT
+    OPT="${OPT:-$def}"
+    [[ "$OPT" =~ ^[0-9]+$ ]] && [ "$OPT" -ge 1 ] && [ "$OPT" -le $# ] && return
+    echo "Digite um número de 1 a $#."
+  done
+}
+missing_tag() { has_model "$1" || echo " [não baixado: ./download-models.sh $1]"; }
+
+# Menu interativo. Monta as opções em ARGS.
+menu() {
+  local m use agents=1 imgdef=2
+  ARGS=()
+  echo "Qwen4 local. Responda às perguntas. Enter escolhe a opção padrão."
+  ask "O que é mais importante?" 1 \
+    "Velocidade: modelos IQ4R (~145 tok/s)" \
+    "Qualidade: modelo IQ5R, mais fiel ao original (~109 tok/s, ~3,7 GB a mais de RAM)$(missing_tag quality)"
+  if [ "$OPT" = 2 ]; then
+    m=quality
+  else
+    ask "Qual modelo?" 1 \
+      "Sem censura$(missing_tag uncensored)" \
+      "Swift: pensa menos e responde antes, melhor em código e agentes$(missing_tag swift)" \
+      "Original, com correção multilíngue (fast)$(missing_tag fast)"
+    m=$(echo uncensored swift fast | cut -d' ' -f"$OPT")
+  fi
+  has_model "$m" || { echo "O modelo $m não está em models/. Rode ./download-models.sh $m." >&2; exit 1; }
+  ARGS+=(--model "$m")
+
+  ask "Como você vai usar?" 1 \
+    "Só a API (opencode, Claude Code)" \
+    "Chat no navegador (Open WebUI)" \
+    "Chat no navegador com voz (Whisper local)"
+  use=$OPT
+  case "$use" in 1) ARGS+=(--api) ;; 3) ARGS+=(--audio) ;; esac
+
+  [ "$use" != 1 ] && imgdef=1
+  ask "Quer enviar imagens ao modelo?" "$imgdef" \
+    "Sim (~135 tok/s; a torre de visão usa ~0,85 GiB de VRAM)" \
+    "Não, só texto (~145 tok/s)"
+  [ "$OPT" = 2 ] && ARGS+=(--no-images)
+
+  if [ "$use" = 1 ]; then
+    ask "Quantos pedidos ao mesmo tempo?" 1 \
+      "1 agente" \
+      "3 agentes: orquestrador + 2 subagentes, 128K cada (no opencode, use radiance/qwen4-agentes)" \
+      "4 agentes, 64K cada"
+    case "$OPT" in 2) ARGS+=(--parallel 3 --context 128k); agents=3 ;; 3) ARGS+=(--parallel 4); agents=4 ;; esac
+  fi
+
+  if [ "$agents" = 1 ]; then
+    ask "Qual contexto máximo? Com menos contexto, o servidor usa menos RAM." 1 \
+      "256K" "128K" "64K" "32K" \
+      "512K, para documentos longos" \
+      "1M, cache i4r (precisa de ~17 GB de RAM livre)"
+    case "$OPT" in 2) ARGS+=(128k) ;; 3) ARGS+=(64k) ;; 4) ARGS+=(32k) ;; 5) ARGS+=(512k) ;; 6) ARGS+=(1024k) ;; esac
+  fi
+  echo; echo "Para repetir sem as perguntas: ./start.sh ${ARGS[*]}"; echo
+}
+
+if { [ $# -eq 0 ] && [ -t 0 ] && [ -t 1 ]; } || [ "${1:-}" = --menu ]; then
+  menu
+  set -- "${ARGS[@]}"
+fi
+
 # Aceita 32768, 32k ou 32K. Arredonda para baixo, para um múltiplo de 1024.
 parse_ctx() {
   [[ "$1" =~ ^[0-9]+[kK]?$ ]] || { echo "Contexto inválido: $1 (use um número inteiro, por exemplo 32768 ou 32k)" >&2; exit 2; }
@@ -41,10 +145,14 @@ while [ $# -gt 0 ]; do
     --context) CTX=$(parse_ctx "${2:-}"); CTX_SET=1; shift ;;
     [0-9]*) CTX=$(parse_ctx "$1"); CTX_SET=1 ;;
     --audio) AUDIO=1 ;;
-    --uncensored) MODEL=qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad; VARIANT=uncensored ;;
+    --webui) ;;  # Open WebUI sem perguntas (o padrão sem --api)
+    --model) set_model "${2:-}"; shift ;;
+    --uncensored) set_model uncensored ;;
+    --swift) set_model swift ;;
+    --fast) set_model fast ;;
     --low-ram) LOW_RAM=1 ;;
     --parallel) SEQS="$2"; shift ;;
-    --quality) MODEL=qwen4-35b-a3b-iq5r-v4-df2.rad; VARIANT=quality; EXTRA=3800 ;;
+    --quality) set_model quality ;;
     *) echo "Opção desconhecida: $1"; exit 2 ;;
   esac
   shift
@@ -58,7 +166,7 @@ if [ "$VARIANT" = uncensored ] && [ ! -f "models/$MODEL" ] && [ -f models/qwen4-
   MODEL=qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad; VARIANT=original
   echo "O modelo sem censura não está em models/. Uso o modelo fast."
 fi
-[ -f "models/$MODEL" ] || { echo "Modelo não encontrado: models/$MODEL. Rode ./download-models.sh (fast, quality ou uncensored)." >&2; exit 1; }
+[ -f "models/$MODEL" ] || { echo "Modelo não encontrado: models/$MODEL. Rode ./download-models.sh (uncensored, swift, fast ou quality)." >&2; exit 1; }
 
 # Gera a configuração do perfil a partir do radiance.yaml.
 # Cache de contexto: i8 (~10,7 KiB por token) até 512K no total; acima disso, i4r (~5,4 KiB por token),
@@ -66,29 +174,31 @@ fi
 KVDT=i8; KVKIB=11
 [ $(( SEQS * CTX )) -gt 524288 ] && { KVDT=i4r; KVKIB=6; }
 PATCHES=4096; [ "$IMAGES" = 0 ] && PATCHES=0
-mkdir -p cache
+mkdir -p "$OUT"
 sed -e "s|/models/[^ ]*\.rad|/models/$MODEL|" \
     -e "s|^\( *mm-max-patches:\) *[0-9]*|\1 $PATCHES|" \
     -e "s|^\( *max-model-len:\) *[0-9]*|\1 $CTX|" \
     -e "s|^\( *max-num-seqs:\) *[0-9]*|\1 $SEQS|" \
     -e "s|^\( *kv-cache-dtype:\) *[a-z0-9]*|\1 $KVDT|" \
-    radiance.yaml > cache/profile.base.yaml
+    -e "s|aliases: \[\"qwen4-agentes\"\]|aliases: [\"qwen4-agentes\", \"qwen4-$VARIANT\"]|" \
+    radiance.yaml > "$OUT/profile.base.yaml"
 PROFILE="$VARIANT img=$IMAGES ctx=$CTX seqs=$SEQS kv=$KVDT"
 
-docker network inspect "$NET" > /dev/null 2>&1 || docker network create "$NET" > /dev/null
-docker rm -f qwen4-webui > /dev/null 2>&1 || true
 
-RUNNING=$(docker inspect -f '{{index .Config.Labels "qwen4.profile"}}' qwen4-radiance 2>/dev/null || true)
-if [ "$(docker inspect -f '{{.State.Running}}' qwen4-radiance 2>/dev/null)" = "true" ] && [ "$RUNNING" = "$PROFILE" ]; then
+docker network inspect "$NET" > /dev/null 2>&1 || docker network create "$NET" > /dev/null
+[ "$NAME" = qwen4-radiance ] && { docker rm -f qwen4-webui > /dev/null 2>&1 || true; }
+
+RUNNING=$(docker inspect -f '{{index .Config.Labels "qwen4.profile"}}' "$NAME" 2>/dev/null || true)
+if [ "$(docker inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null)" = "true" ] && [ "$RUNNING" = "$PROFILE" ]; then
   echo "O Radiance já está em execução ($PROFILE)."
 else
-  docker rm -f qwen4-radiance > /dev/null 2>&1 || true
+  docker rm -f "$NAME" > /dev/null 2>&1 || true
   sleep 1
 
   # Ajuste à RAM disponível (valores em MiB).
   # NEED: pool de experts que deixa 0 B no disco (medido: 9,1 GiB só texto, 10,8 GiB com imagens).
   NEED=9600; [ "$IMAGES" = 1 ] && NEED=11200
-  NEED=$(( NEED + EXTRA ))              # --quality: experts maiores (IQ5R)
+  NEED=$(( NEED + EXTRA )) # --quality: experts maiores (IQ5R)
   # Contexto somado acima de 256K: o KV a mais ocupa VRAM, e os experts que saem vão para a RAM (~11 KiB por token).
   # O pool base vale para 256K em i8. O cache que passa disso tira experts da VRAM e aumenta o pool;
   # o cache menor libera VRAM: mais experts ficam na placa e o pool diminui.
@@ -119,7 +229,7 @@ else
       -e "s|^\( *host-headroom-mib:\) *[0-9]*|\1 $HEADROOM|" \
       -e "s|^\( *prefix-cache-mib:\) *[0-9]*|\1 $PREFIX|" \
       -e "s|^\( *checkpoint-slots:\) *[0-9]*|\1 $SLOTS|" \
-      cache/profile.base.yaml > cache/profile.yaml
+      "$OUT/profile.base.yaml" > "$OUT/profile.yaml"
 
   DISK=0
   if [ "$POOL" -lt "$NEED" ]; then
@@ -130,7 +240,7 @@ else
     [ "$DEF" -gt 2350 ] && DISK=$(( DEF - 2350 ))
     if [ "$CTX_SET" = 0 ] && [ "$NEWCTX" -lt "$CTX" ]; then
       CTX=$NEWCTX
-      sed -i "s|^\( *max-model-len:\) *[0-9]*|\1 $CTX|" cache/profile.yaml
+      sed -i "s|^\( *max-model-len:\) *[0-9]*|\1 $CTX|" "$OUT/profile.yaml"
       echo "Contexto reduzido para $CTX tokens, para caber na RAM."
     fi
   fi
@@ -142,26 +252,26 @@ else
   fi
 
   echo "Perfil: $PROFILE"
-  docker run -d --name qwen4-radiance --network "$NET" --label qwen4.profile="$PROFILE" \
+  docker run -d --name "$NAME" --network "$NET" --label qwen4.profile="$PROFILE" \
     --device /dev/kfd --device /dev/dri \
     --group-add "$(getent group video | cut -d: -f3)" \
     --group-add "$(getent group render | cut -d: -f3)" \
     --security-opt seccomp=unconfined --ipc host --ulimit memlock=-1 \
     -v "$DIR/models:/models:ro" \
     -v "$DIR/templates:/templates:ro" \
-    -v "$DIR/cache/profile.yaml:/config/radiance.yaml:ro" \
+    -v "$(cd "$OUT" && pwd)/profile.yaml:/config/radiance.yaml:ro" \
     -v "$DIR/cache:/cache" -e XDG_CACHE_HOME=/cache \
-    -p 127.0.0.1:8000:8000 \
+    -p "127.0.0.1:$PORT:8000" \
     "$RADIANCE_IMAGE" --config /config/radiance.yaml > /dev/null
 
   echo -n "Carregando o modelo"
   for _ in $(seq 1 180); do
-    if curl -fs http://127.0.0.1:8000/v1/models 2>/dev/null | grep -q qwen4 \
-       && curl -fs http://127.0.0.1:8000/health 2>/dev/null | grep -qiE '"status" *: *"ok"'; then
+    if curl -fs "http://127.0.0.1:$PORT/v1/models" 2>/dev/null | grep -q qwen4 \
+       && curl -fs "http://127.0.0.1:$PORT/health" 2>/dev/null | grep -qiE '"status" *: *"ok"'; then
       break
     fi
-    if [ "$(docker inspect -f '{{.State.Running}}' qwen4-radiance 2>/dev/null)" != "true" ]; then
-      echo; echo "O Radiance parou. Veja: docker logs qwen4-radiance | tail -50"; exit 1
+    if [ "$(docker inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null)" != "true" ]; then
+      echo; echo "O Radiance parou. Veja: docker logs $NAME | tail -50"; exit 1
     fi
     echo -n "."; sleep 5
   done
@@ -199,4 +309,4 @@ if [ "$API_ONLY" = 0 ]; then
   fi
   echo "Open WebUI: http://127.0.0.1:3000"
 fi
-echo "API:        http://127.0.0.1:8000/v1  (modelo: qwen4)"
+echo "API:        http://127.0.0.1:$PORT/v1  (modelo: qwen4)"

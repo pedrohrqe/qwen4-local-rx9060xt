@@ -8,6 +8,7 @@
 #     fast            IQ4R-V4 + DFlash2 + correção multilíngue   ~43 GB
 #     quality         IQ5R-V4 + DFlash2                          ~48 GB
 #     uncensored      IQ4R-V4 + DFlash2, sem censura             ~43 GB
+#     swift           Swift-Qwen4 IQ4R-V4 + DFlash2 (menos raciocínio) ~43 GB
 #   llama.cpp (macOS, Windows, outras GPUs):
 #     gguf-fast       UD-Q4_K_XL                                 ~36 GB
 #     gguf-quality    UD-Q6_K_XL                                 ~52 GB
@@ -30,7 +31,7 @@ download() {  # $1 = repositório, $2 = arquivo no repositório
 }
 gguf() { for i in 1 2; do download unsloth/Qwen4-35B-A3B-GGUF "$1/Qwen4-35B-A3B-$1-0000$i-of-00002.gguf"; done; }
 
-usage() { sed -n '4,18p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,19p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [ $# -gt 0 ] || usage
 command -v curl > /dev/null || { echo "Instale o curl."; exit 1; }
 
@@ -39,6 +40,7 @@ for m in "$@"; do
     fast)         download davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2-MultilingualFix qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad ;;
     quality)      download StillDeadcode/qwen4-35b-a3b-iqr-v4 qwen4-35b-a3b-iq5r-v4-df2.rad ;;
     uncensored)    download davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2 qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad ;;
+    swift)        download davetha/Swift-Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2 swift-qwen4-35b-a3b-iq4r-v4-df2.rad ;;
     gguf-fast)    gguf UD-Q4_K_XL ;;
     gguf-quality) gguf UD-Q6_K_XL ;;
     gguf-uncensored) download OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf

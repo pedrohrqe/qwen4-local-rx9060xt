@@ -6,4 +6,5 @@ llamacpp/bin/
 # Gerado pelo start.sh e cache de kernels do Radiance
 cache/
 *.bak-*
+# Autotune: fork do Radiance, builds, estado do ciclo
 *.log

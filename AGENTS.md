@@ -64,6 +64,7 @@ Use o script `download-models`. Se o script falha, baixe o arquivo pelo link dir
 |---|---|---|---|
 | Radiance ou Brilliance | Normal | `fast` | https://huggingface.co/davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2-MultilingualFix/resolve/main/qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad |
 | Radiance ou Brilliance | Sem censura (padrão) | `uncensored` | https://huggingface.co/davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2/resolve/main/qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad |
+| Radiance ou Brilliance | Swift (pensa menos, melhor em código) | `swift` | https://huggingface.co/davetha/Swift-Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2/resolve/main/swift-qwen4-35b-a3b-iq4r-v4-df2.rad |
 | llama.cpp | Normal | `gguf-fast` | https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf e https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf (salve em `models/UD-Q4_K_XL/`) |
 | llama.cpp | Sem censura | `gguf-uncensored` | https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf e https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/main/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf |
 
@@ -75,10 +76,10 @@ O modelo padrão é o sem censura. Use a versão rápida (`fast`) somente se o u
 2. Confira a GPU: `ls /dev/kfd /dev/dri/renderD128`. Os dois arquivos devem existir.
 3. Confira as ferramentas: `command -v curl jq`. As duas devem existir.
 4. Baixe o modelo (~43 GB) para `models/`: `./download-models.sh uncensored`. Para a versão rápida, use `./download-models.sh fast`.
-5. Ligue o servidor: `./profiles/normal/api-text.sh`. O modelo padrão é o sem censura. Se ele não foi baixado, o script usa o modelo `fast`. A primeira vez demora alguns minutos. Para mais qualidade, baixe o modelo com `./download-models.sh quality` e use `./profiles/quality/api-text.sh`.
+5. Ligue o servidor: `./start.sh --api --no-images`. O modelo padrão é o sem censura. Se ele não foi baixado, o script usa o modelo `fast`. A primeira vez demora alguns minutos. Para mais qualidade, baixe o modelo com `./download-models.sh quality` e use `./start.sh --api --no-images --quality`.
 6. Vá para "Verificação".
 
-Outros perfis estão na seção "Perfis" do `README.md`. Para parar tudo: `./stop-all.sh`.
+Sem opções, o `start.sh` faz perguntas no terminal. Como agente, sempre passe as opções. As opções estão na seção "Como ligar" do `README.md`. Para parar tudo: `./stop-all.sh`.
 
 ## Caminho B: Windows + AMD RDNA4 (Brilliance)
 

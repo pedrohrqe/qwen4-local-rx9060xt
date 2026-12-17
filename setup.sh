@@ -120,9 +120,10 @@ if [ "$ENGINE" = 1 ]; then
   VERSION=$(menu "Escolha a versão do modelo" \
     "Sem censura (padrão, 42,8 GB, ~140 tok/s): remove as recusas do modelo" \
     "Normal, rápida (42,8 GB, ~140 tok/s)" \
-    "Normal, qualidade máxima (47,5 GB, ~111 tok/s, precisa de mais RAM)")
-  OPTS=""
-  case "$VERSION" in 1) MODEL=uncensored; OPTS="--uncensored" ;; 2) MODEL=fast ;; 3) MODEL=quality; OPTS="--quality" ;; esac
+    "Normal, qualidade máxima (47,5 GB, ~111 tok/s, precisa de mais RAM)" \
+    "Swift (42,8 GB): pensa menos e responde antes, melhor em código e agentes")
+  case "$VERSION" in 1) MODEL=uncensored ;; 2) MODEL=fast ;; 3) MODEL=quality ;; 4) MODEL=swift ;; esac
+  OPTS="--model $MODEL"
 
   USAGE=$(menu "Como você vai usar o modelo?" \
     "Chat no navegador (Open WebUI), com imagens" \

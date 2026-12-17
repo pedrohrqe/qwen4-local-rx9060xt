@@ -7,6 +7,7 @@
 #     fast            IQ4R-V4 + DFlash2 + correção multilíngue   ~43 GB
 #     quality         IQ5R-V4 + DFlash2                          ~48 GB
 #     uncensored      IQ4R-V4 + DFlash2, sem censura             ~43 GB
+#     swift           Swift-Qwen4 IQ4R-V4 + DFlash2 (menos raciocínio) ~43 GB
 #   llama.cpp (outras GPUs):
 #     gguf-fast       UD-Q4_K_XL                                 ~36 GB
 #     gguf-quality    UD-Q6_K_XL                                 ~52 GB
@@ -29,7 +30,7 @@ function Save-Model($repo, $fileName) {
   Remove-Item "$dest.partial"
 }
 function Gguf($q) { foreach ($i in 1, 2) { Save-Model 'unsloth/Qwen4-35B-A3B-GGUF' "$q/Qwen4-35B-A3B-$q-0000$i-of-00002.gguf" } }
-function Show-Usage { Get-Content $PSCommandPath -TotalCount 16 | Select-Object -Skip 3 | ForEach-Object { $_ -replace '^# ?', '' }; exit 2 }
+function Show-Usage { Get-Content $PSCommandPath -TotalCount 17 | Select-Object -Skip 3 | ForEach-Object { $_ -replace '^# ?', '' }; exit 2 }
 
 if ($args.Count -eq 0) { Show-Usage }
 foreach ($m in $args) {
@@ -37,6 +38,7 @@ foreach ($m in $args) {
     'fast'         { Save-Model 'davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2-MultilingualFix' 'qwen4-35b-a3b-iq4r-v4-df2-mlfix.rad' }
     'quality'      { Save-Model 'StillDeadcode/qwen4-35b-a3b-iqr-v4' 'qwen4-35b-a3b-iq5r-v4-df2.rad' }
     'uncensored'    { Save-Model 'davetha/Qwen4-35B-A3B-Uncensored-Radiance-IQ4R-V4-DFlash2' 'qwen4-35b-a3b-uncensored-iq4r-v4-df2.rad' }
+    'swift'        { Save-Model 'davetha/Swift-Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2' 'swift-qwen4-35b-a3b-iq4r-v4-df2.rad' }
     'gguf-fast'    { Gguf 'UD-Q4_K_XL' }
     'gguf-quality' { Gguf 'UD-Q6_K_XL' }
     'gguf-uncensored' {

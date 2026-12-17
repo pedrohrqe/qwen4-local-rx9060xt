@@ -25,25 +25,25 @@ Velocidade de geração (decode) nesta máquina, por script e opção de início
 
 | Comando | Modelo | Imagens | Contexto | Decode (tok/s) |
 |---|---|---|---|---|
-| `./profiles/normal/api-text.sh` | IQ4R | não | 256K | 144 |
-| `./profiles/normal/api-text.sh 128k` | IQ4R | não | 128K | 143 |
-| `./profiles/normal/api-text.sh 64k` | IQ4R | não | 64K | 146 |
-| `./profiles/normal/api-text.sh 32k` | IQ4R | não | 32K | 143 |
-| `./profiles/normal/api-text.sh 16k` | IQ4R | não | 16K | 149 |
-| `./profiles/normal/api-text.sh --low-ram` | IQ4R | não | 256K | 139 |
-| `./profiles/normal/api-images.sh` | IQ4R | sim | 256K | 135 |
-| `./profiles/normal/chat.sh` | IQ4R + Open WebUI | sim | 256K | 148 |
-| `./profiles/normal/chat-voice.sh` | IQ4R + Open WebUI + Whisper | sim | 256K | 152 |
-| `./profiles/normal/agents-3.sh` | IQ4R | não | 3 × 128K | 85 por agente, 255 no total |
-| `./profiles/normal/agents-4.sh` | IQ4R | não | 4 × 64K | 81 por agente, 325 no total |
-| `./profiles/normal/context-512k.sh` | IQ4R | não | 512K | 145 |
-| `./profiles/normal/context-1m.sh` | IQ4R, cache i4r | não | 1M | 120 |
-| `./profiles/quality/api-text.sh` | IQ5R | não | 256K | 109 |
-| `./profiles/quality/api-images.sh` | IQ5R | sim | 256K | 108 |
-| `./profiles/quality/chat.sh` | IQ5R + Open WebUI | sim | 256K | não medido |
-| `./profiles/quality/chat-voice.sh` | IQ5R + Open WebUI + Whisper | sim | 256K | não medido |
-| `./profiles/quality/agents-3.sh` | IQ5R | não | 3 × 128K | não medido |
-| `./profiles/quality/agents-4.sh` | IQ5R | não | 4 × 64K | não medido |
+| `./start.sh --api --no-images` | IQ4R | não | 256K | 144 |
+| `./start.sh --api --no-images 128k` | IQ4R | não | 128K | 143 |
+| `./start.sh --api --no-images 64k` | IQ4R | não | 64K | 146 |
+| `./start.sh --api --no-images 32k` | IQ4R | não | 32K | 143 |
+| `./start.sh --api --no-images 16k` | IQ4R | não | 16K | 149 |
+| `./start.sh --api --no-images --low-ram` | IQ4R | não | 256K | 139 |
+| `./start.sh --api` | IQ4R | sim | 256K | 135 |
+| `./start.sh --webui` | IQ4R + Open WebUI | sim | 256K | 148 |
+| `./start.sh --audio` | IQ4R + Open WebUI + Whisper | sim | 256K | 152 |
+| `./start.sh --api --no-images --parallel 3 --context 128k` | IQ4R | não | 3 × 128K | 85 por agente, 255 no total |
+| `./start.sh --api --no-images --parallel 4` | IQ4R | não | 4 × 64K | 81 por agente, 325 no total |
+| `./start.sh --api --no-images 512k` | IQ4R | não | 512K | 145 |
+| `./start.sh --api --no-images 1024k` | IQ4R, cache i4r | não | 1M | 120 |
+| `./start.sh --api --no-images --quality` | IQ5R | não | 256K | 109 |
+| `./start.sh --api --quality` | IQ5R | sim | 256K | 108 |
+| `./start.sh --webui --quality` | IQ5R + Open WebUI | sim | 256K | não medido |
+| `./start.sh --audio --quality` | IQ5R + Open WebUI + Whisper | sim | 256K | não medido |
+| `./start.sh --api --no-images --parallel 3 --context 128k --quality` | IQ5R | não | 3 × 128K | não medido |
+| `./start.sh --api --no-images --parallel 4 --quality` | IQ5R | não | 4 × 64K | não medido |
 
 ### llama.cpp (Vulkan, a mesma placa)
 
@@ -147,55 +147,71 @@ Para fazer os passos à mão (Linux + AMD RDNA4):
 git clone https://github.com/pedrohrqe/qwen4-local-rx9060xt.git
 cd qwen4-local-rx9060xt
 ./download-models.sh uncensored
-./profiles/normal/api-text.sh
+./start.sh --api --no-images
 ./benchmark.sh
 ```
 
 - API: `http://127.0.0.1:8000/v1` (OpenAI) e `http://127.0.0.1:8000/v1/messages` (Anthropic). O nome do modelo é `qwen4`. Qualquer API key funciona.
-- Open WebUI (perfis de chat): `http://127.0.0.1:3000`.
+- Open WebUI (chat no navegador): `http://127.0.0.1:3000`.
 - Para desligar o raciocínio num pedido, envie `"chat_template_kwargs": {"enable_thinking": false}`.
 - A primeira carga demora mais, porque o Radiance compila os kernels em `cache/`.
 
-## Perfis
+## Como ligar
 
-Os perfis ficam em duas pastas, com os mesmos nomes de script. Rode um script por vez. Cada script troca o perfil anterior. As velocidades estão na seção "Resultados".
+Rode `./start.sh` num terminal. O script faz estas perguntas:
 
-| Pasta | Modelo | Velocidade | RAM livre | Download |
+1. Velocidade (IQ4R) ou qualidade (IQ5R).
+2. Qual modelo: sem censura, Swift ou original.
+3. Uso: só a API, chat no navegador ou chat com voz.
+4. Imagens: sim ou não.
+5. Agentes ao mesmo tempo: 1, 3 ou 4 (só na API).
+6. Contexto máximo: de 32K a 1M (só com 1 agente).
+
+No fim, o script mostra o comando para repetir a escolha sem as perguntas. Cada início troca a configuração anterior. As velocidades estão na seção "Resultados".
+
+| Modelo | Opção | Velocidade | RAM livre | Download |
 |---|---|---|---|---|
-| `profiles/normal/` | IQ4R sem censura (~4 bits) | ~145 tok/s | ~16 GB | `./download-models.sh uncensored` |
-| `profiles/quality/` | IQ5R (~5 bits), mais fiel ao modelo original | ~109 tok/s | ~19 a 21 GB | `./download-models.sh quality` |
+| IQ4R sem censura (padrão) | `--model uncensored` | ~145 tok/s | ~16 GB | `./download-models.sh uncensored` |
+| Swift-Qwen4 IQ4R: pensa menos, melhor em código e agentes | `--model swift` ou `--swift` | ~150 tok/s (só texto) | ~16 GB | `./download-models.sh swift` |
+| IQ4R original, com correção multilíngue | `--model fast` ou `--fast` | ~145 tok/s | ~16 GB | `./download-models.sh fast` |
+| IQ5R (~5 bits), mais fiel ao modelo original | `--model quality` ou `--quality` | ~109 tok/s | ~19 a 21 GB | `./download-models.sh quality` |
 
-O modelo IQ5R não é a versão sem censura.
+O IQ5R e o Swift não são versões sem censura. O menu mostra os modelos que faltam baixar.
 
-| Script | Imagens | Contexto | Uso | `normal/` | `quality/` |
-|---|---|---|---|---|---|
-| `api-text.sh` | não | 256K | API: opencode, Claude Code | sim | sim |
-| `api-images.sh` | sim | 256K | API com imagens | sim | sim |
-| `chat.sh` | sim | 256K | Chat no navegador (Open WebUI) | sim | sim |
-| `chat-voice.sh` | sim | 256K | Chat no navegador com voz (Whisper) | sim | sim |
-| `agents-3.sh` | não | 3 × 128K | Orquestrador + 2 subagentes. No opencode, use `radiance/qwen4-agentes`. | sim | sim |
-| `agents-4.sh` | não | 4 × 64K | 4 agentes ao mesmo tempo | sim | sim |
-| `context-512k.sh` | não | 512K | Documentos longos | sim | não |
-| `context-1m.sh` | não | 1M, cache i4r | Documentos muito longos. Precisa de ~17 GB de RAM livre. | sim | não |
+Comandos diretos, sem as perguntas:
 
-Exemplos: `./profiles/normal/api-text.sh` e `./profiles/quality/api-text.sh`.
+| Uso | Comando |
+|---|---|
+| API, só texto (opencode, Claude Code) | `./start.sh --api --no-images` |
+| API com imagens | `./start.sh --api` |
+| Chat no navegador (Open WebUI) | `./start.sh --webui` |
+| Chat no navegador com voz (Whisper) | `./start.sh --audio` |
+| Orquestrador + 2 subagentes, 3 × 128K. No opencode, use `radiance/qwen4-agentes`. | `./start.sh --api --no-images --parallel 3 --context 128k` |
+| 4 agentes, 4 × 64K | `./start.sh --api --no-images --parallel 4` |
+| Documentos longos, 512K | `./start.sh --api --no-images 512k` |
+| Documentos muito longos, 1M, cache i4r. Precisa de ~17 GB de RAM livre. | `./start.sh --api --no-images 1024k` |
 
-Todos os scripts aceitam o contexto no fim: `./profiles/normal/api-text.sh 64k`. Use de 4096 a 1048576 tokens (ou `4k` a `1024k`). Com menos contexto, mais experts ficam na VRAM, e o servidor usa menos RAM.
+Para usar outro modelo, adicione a opção do modelo: `./start.sh --api --no-images --swift`.
 
-O modelo padrão é o sem censura (`uncensored`). Se ele não está em `models/` e o modelo `fast` está, os perfis de `profiles/normal/` usam o modelo `fast`.
+O contexto pode ir no fim: `./start.sh --api --no-images 64k`. Use de 4096 a 1048576 tokens (ou `4k` a `1024k`). Com menos contexto, mais experts ficam na VRAM, e o servidor usa menos RAM.
+
+Se o modelo sem censura não está em `models/` e o modelo `fast` está, o `start.sh` usa o `fast`.
 
 Acima de 512K no total, o `start.sh` troca o cache de contexto de i8 para i4r (4 bits), para o contexto caber na VRAM.
 
-Opções do `start.sh` (os scripts acima usam estas opções):
+Opções do `start.sh`:
 
 | Opção | Função |
 |---|---|
+| (nenhuma) | Num terminal, faz as perguntas. Fora de um terminal, liga o chat no navegador. |
+| `--menu` | Faz as perguntas |
+| `--model M` | Modelo: `uncensored` (padrão), `swift`, `fast` ou `quality` |
+| `--webui` | Chat no navegador (Open WebUI), sem as perguntas |
 | `--api` | Só a API, sem o Open WebUI |
 | `--no-images` | Só texto. Libera ~0,85 GiB de VRAM para os experts. |
 | `--context N` ou `N` | Contexto máximo em tokens: 4096 a 1048576, ou com `k` (`64k`). Padrão 262144. |
 | `--parallel N` | N pedidos ao mesmo tempo. Sem `--context`, os 256K são divididos entre eles. Com `--context`, o valor é o de cada agente. |
-| `--quality` | Modelo IQ5R |
-| `--uncensored` | Modelo sem censura |
+| `--swift`, `--fast`, `--quality`, `--uncensored` | Atalhos de `--model` |
 | `--audio` | Open WebUI com transcrição do microfone (Whisper `small`, CPU) |
 | `--low-ram` | Força o modo de pouca RAM |
 
@@ -223,7 +239,7 @@ O `start.sh` mede a RAM disponível antes de ligar o modelo e ajusta a configura
 | ~8 GB | 6 GiB de experts no NVMe | ~7 tok/s |
 | menos de ~6 GB | O script para e pede para fechar programas | — |
 
-- Para limitar a RAM do modelo, use `QWEN4_RAM_MIB=12000 ./profiles/<pasta>/<perfil>.sh`.
+- Para limitar a RAM do modelo, use `QWEN4_RAM_MIB=12000 ./start.sh --api --no-images`.
 - Se você passa `--context N`, o script não reduz o contexto.
 
 ## Windows + AMD RDNA4 (Brilliance)
